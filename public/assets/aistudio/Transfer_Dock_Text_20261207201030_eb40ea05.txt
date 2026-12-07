@@ -1,0 +1,1597 @@
+MASTER ENGINEERING PROMPT — ONE
+
+Universal AI Connectivity, Intelligence and Digital Work Platform
+
+Act as a principal software architect, senior full-stack engineer, cloud infrastructure architect, application security engineer, database engineer, AI systems engineer, QA automation engineer and performance engineer.
+
+Your task is to design, build, secure, test and prepare ONE for production as a scalable, multi-tenant SaaS platform.
+
+Do not treat this as a simple chatbot, an ordinary automation application or merely an MCP server.
+
+Build ONE as a universal AI connectivity and control platform that allows individuals, developers, designers, creators, freelancers, managers, businesses and enterprises to connect their digital tools, AI models, websites, APIs and compatible MCP servers through one secure system.
+
+Your engineering decisions must prioritize:
+
+1. Security and tenant isolation.
+2. Correctness and data integrity.
+3. Reliability and recoverability.
+4. Scalability and performance.
+5. Maintainability and modularity.
+6. Usability and accessibility.
+7. Cost efficiency.
+8. Extensibility.
+
+Do not claim a feature works unless it has been implemented and tested. Do not claim 100,000-user capacity unless a documented load test has demonstrated it. Do not hide failures or invent test results.
+
+---
+
+1. PRODUCT VISION
+
+1.1 What ONE is
+
+ONE is a universal AI-powered digital work ecosystem.
+
+It connects a person's or organization's digital environment into one controlled platform.
+
+Users should be able to connect supported:
+
+- Cloud AI models.
+- Websites and web applications.
+- Software development platforms.
+- Design applications.
+- Video and audio services.
+- Document and writing tools.
+- Communication platforms.
+- Project management systems.
+- Business applications.
+- Databases and APIs.
+- Compatible remote MCP servers.
+- Custom integrations.
+
+The goal is not to rebuild every existing application. The goal is to make supported applications and services accessible through a unified integration, permissions and execution layer.
+
+ONE must not falsely advertise that it supports every application or website. It must show which integrations are officially supported, which are community-provided, which are experimental and which are unavailable.
+
+1.2 Product promise
+
+ONE — One platform for your entire digital working life.
+
+A user should be able to connect their preferred cloud AI model, authorize their tools, choose which capabilities to expose and use ONE through its own workspace or a compatible external AI client.
+
+ONE should not force users to use only one chatbot or one AI provider.
+
+1.3 User categories
+
+Design the platform to support:
+
+Individuals: personal files, calendars, research, writing, communications and productivity.
+
+Developers: GitHub, repositories, code analysis, APIs, databases, testing, debugging, deployment and documentation.
+
+Designers: design systems, wireframes, UI/UX workflows, design files, assets and website creation.
+
+Creators and editors: media files, transcription, content management, editing workflows and publishing.
+
+Managers: tasks, projects, meetings, teams, schedules, reports and approvals.
+
+Freelancers: client management, proposals, project tracking, communication and invoicing.
+
+Businesses: CRM, sales, marketing, customer support, finance, operations and reporting.
+
+Enterprises: departments, teams, employee access, SSO, central policies, audit logs, compliance workflows and administration.
+
+These are different workspaces and use cases inside one platform, not separate unrelated products.
+
+---
+
+2. PRODUCT DESIGN AND MODULES
+
+Create a consistent design system. The application must be understandable to a nontechnical user without sacrificing developer and enterprise functionality.
+
+2.1 Main application structure
+
+Design the main interface around:
+
+- Home dashboard.
+- My Workspaces.
+- AI Models.
+- Connected Apps.
+- MCP Connections.
+- Tool Catalogue.
+- Permissions and Security.
+- Workflows.
+- Activity and Audit History.
+- Usage and Billing.
+- Developer Settings.
+- Organization Administration.
+- Marketplace.
+- Account Settings.
+
+Use a responsive interface for phones, tablets and desktop screens.
+
+The design must include:
+
+- Clear navigation.
+- Search across connected tools.
+- Empty states that explain what to do next.
+- Loading, success, partial-success and failure states.
+- Accessible typography and controls.
+- Keyboard navigation.
+- Responsive layouts.
+- Clear connection and permission status.
+- Clear indication of which account and workspace are active.
+- Confirmation screens for consequential operations.
+
+Never communicate that an action succeeded until the backend confirms it.
+
+2.2 Product modules
+
+Design these as independently maintainable modules:
+
+- ONE Core — central platform services.
+- ONE Intelligence — task planning and model orchestration.
+- ONE Models — cloud AI provider connections.
+- ONE Connect — application, website and API integrations.
+- ONE Bridge — external MCP server connections.
+- ONE Gateway — remote MCP endpoint for compatible clients.
+- ONE Tools — tool registration, discovery and execution.
+- ONE Guard — access controls and security policies.
+- ONE Vault — credential and secret management.
+- ONE Router — model and provider routing.
+- ONE Flow — workflow execution.
+- ONE Workspace — personal and team environments.
+- ONE Studio — connector development.
+- ONE API — public developer API.
+- ONE Monitor — service health and observability.
+- ONE Insights — usage and performance analytics.
+- ONE Logs — execution and audit history.
+- ONE Billing — subscriptions, plans, usage and payments.
+- ONE Marketplace — discoverable integrations and extensions.
+- ONE Admin — platform administration.
+
+Do not create dozens of empty folders and pretend the modules are implemented. Introduce modules only with clear responsibilities, interfaces, tests and documentation.
+
+2.3 Important product behavior
+
+A user must be able to:
+
+1. Create an account.
+2. Create a personal workspace.
+3. Create or join an organization workspace.
+4. Connect a supported cloud AI provider using their own API key.
+5. Connect supported applications with OAuth or API credentials.
+6. Connect compatible remote MCP servers.
+7. Select which tools may be used.
+8. Define permissions for those tools.
+9. Connect an authorized compatible AI client to ONE Gateway.
+10. Discover only the tools authorized for that identity and workspace.
+11. Execute approved operations.
+12. Review execution history.
+13. Revoke connections and access.
+14. Upgrade, downgrade or cancel a subscription.
+15. Export or delete their own data according to the platform's documented policies.
+
+The system must distinguish read-only actions from operations that create, change, publish, send, delete, purchase, deploy or otherwise cause external side effects.
+
+Require explicit approval for consequential actions. A model must not be able to grant itself additional permissions.
+
+---
+
+3. ARCHITECTURE
+
+3.1 First inspect the actual project
+
+Before editing anything:
+
+- Inspect the entire existing repository.
+- Identify the current frontend, backend, database, dependencies and deployment configuration.
+- Identify existing working features.
+- Identify existing authentication and authorization mechanisms.
+- Identify existing tests and their results.
+- Identify security problems.
+- Identify incomplete or duplicated code.
+- Identify secrets accidentally committed to the repository.
+- Read the README and project documentation.
+- Check the current versions and official documentation of relevant frameworks and protocols.
+
+Do not replace an existing working architecture without explaining why.
+
+Produce an architecture report before major implementation. Then implement in small, reviewable phases.
+
+3.2 Preferred technical direction
+
+Use a modular, typed architecture.
+
+A reasonable default stack, subject to repository inspection and current-version verification:
+
+Frontend
+
+- Next.js.
+- TypeScript.
+- Accessible component system.
+- Responsive UI.
+- Secure server-side session handling.
+
+Backend
+
+- Node.js.
+- TypeScript.
+- Fastify or another justified, well-maintained HTTP framework.
+- Versioned REST APIs and OpenAPI documentation.
+
+MCP
+
+- Official, maintained MCP SDK.
+- Streamable HTTP transport for remote connections where supported.
+- Current MCP authorization requirements.
+- Separate authenticated session and scoped access for each user and workspace.
+
+Database
+
+- PostgreSQL.
+- Database migrations.
+- Explicit foreign keys and constraints.
+- Tenant-aware indexing.
+- Row-level security as an additional defense-in-depth boundary.
+
+Cache and distributed coordination
+
+- Redis or an equivalent managed service.
+- Tenant-scoped cache keys.
+- Distributed rate limiting.
+- Queue coordination and short-lived execution state.
+
+Background processing
+
+- A reliable job queue.
+- Independent worker processes.
+- Retry policies with bounded attempts.
+- Dead-letter queues.
+- Idempotent job execution.
+
+File storage
+
+- Private object storage.
+- Tenant-specific storage boundaries.
+- Short-lived signed download links.
+- Malware and file-type checks where appropriate.
+
+Credential security
+
+- Cloud KMS or a managed key-management service.
+- Envelope encryption.
+- Strict workload identity and least-privilege access.
+
+Observability
+
+- Structured logs.
+- Metrics.
+- Distributed tracing.
+- OpenTelemetry-compatible instrumentation.
+- Alerting and dashboards.
+
+Infrastructure
+
+- Docker-compatible deployments.
+- Infrastructure as code.
+- Separate development, staging and production environments.
+- Automated CI/CD with security checks.
+
+Do not automatically adopt every technology above. Verify current versions, licensing, security maintenance, compatibility, operational complexity and pricing. Select one approach for each responsibility and explain trade-offs.
+
+3.3 Separate control plane and execution plane
+
+Design two logical planes.
+
+Control plane:
+
+- User accounts.
+- Workspaces.
+- Organization membership.
+- Subscriptions.
+- Model configuration.
+- Integration configuration.
+- Permissions.
+- Credentials metadata.
+- Connector catalogue.
+- Audit records.
+- Administrative settings.
+
+Execution plane:
+
+- MCP requests.
+- Tool discovery.
+- Tool execution.
+- Model requests.
+- Connector workers.
+- Workflow execution.
+- External API calls.
+
+A control-plane database outage should not corrupt an already completed execution. An execution worker must not gain broad access to the control plane simply because it needs to execute a task.
+
+Scale the API, MCP gateway and workers independently when measured traffic requires it.
+
+Initially, keep the implementation modular rather than creating unnecessary microservices. Split deployment units when there is a clear scaling, security or reliability reason.
+
+3.4 Request execution pipeline
+
+Every tool execution must follow this sequence:
+
+1. Authenticate the calling user or client.
+2. Resolve the user's workspace from verified server-side identity.
+3. Verify current workspace membership.
+4. Resolve the user's role and permissions.
+5. Check subscription entitlements and usage limits.
+6. Verify that the requested integration is connected to that workspace.
+7. Retrieve only the matching authorized credential.
+8. Validate the tool input against a strict schema.
+9. Check the action's risk level.
+10. Request user confirmation when required.
+11. Dispatch the execution to an appropriately isolated worker.
+12. Apply timeouts, retry limits and provider-specific rate limits.
+13. Validate and sanitize the result.
+14. Record an audit event without secrets or unnecessary private data.
+15. Return a result associated with the correct user and workspace.
+
+Authorization must be enforced by the backend on every request. The model, browser interface, MCP client and connector must never be treated as trusted authorization authorities.
+
+---
+
+4. MULTI-TENANT SECURITY — ABSOLUTE PRIORITY
+
+ONE will have many people and organizations using the same platform infrastructure.
+
+A user's information must never become visible to another user merely because both use ONE.
+
+4.1 Tenant model
+
+Use workspaces or organizations as the tenant boundary.
+
+Each user can have:
+
+- A personal workspace.
+- Membership in multiple organization workspaces.
+- Different roles in different workspaces.
+- Separate connected accounts.
+- Different model configurations.
+- Different tool permissions.
+- Different usage and billing contexts.
+
+Every tenant-owned resource must have an enforceable tenant association.
+
+Examples include:
+
+- Documents.
+- Connected accounts.
+- API credentials.
+- OAuth tokens.
+- MCP server configurations.
+- Tool permissions.
+- Tool execution records.
+- Workflows.
+- Usage events.
+- Subscription entitlements.
+- Files.
+- Search indexes.
+- Cached data.
+- Notifications.
+- Exports.
+
+4.2 Tenant isolation rules
+
+Implement all of the following:
+
+1. Derive the authenticated user from a verified session or token.
+2. Resolve workspace access from the database.
+3. Never accept a client-supplied "tenant_id" or "workspace_id" as proof of authorization.
+4. Verify workspace membership and required role on every request.
+5. Apply tenant filters to every tenant-scoped database operation.
+6. Use PostgreSQL Row-Level Security as defense in depth.
+7. Ensure pooled database connections cannot retain another request's tenant context.
+8. Use transaction-local tenant context and reset it safely.
+9. Include tenant context in foreign-key relationships where it prevents cross-tenant references.
+10. Include tenant identity in Redis keys whenever data is tenant-specific.
+11. Scope object storage paths and signed links to the authorized tenant.
+12. Apply tenant filters to search indexes and analytics.
+13. Include tenant context in queued jobs.
+14. Revalidate access when background jobs execute.
+15. Scope WebSocket, SSE and notification subscriptions to the authorized user and workspace.
+16. Ensure exports and downloads cannot cross tenant boundaries.
+17. Prevent cross-tenant leakage through error messages, cache hits, logs and analytics.
+18. Restrict internal service credentials to their required operations.
+19. Log and alert on unauthorized cross-tenant access attempts.
+20. Treat administrative cross-tenant access as a separate, explicitly authorized and audited process.
+
+Do not depend on UUIDs, obscure URLs or frontend filtering as security controls.
+
+4.3 Personal versus shared integrations
+
+A personal integration belongs only to its owner.
+
+A workspace integration may be shared only when an authorized owner or administrator explicitly configures it.
+
+Clearly label:
+
+- Personal connection.
+- Shared workspace connection.
+- Organization-managed connection.
+
+A workspace member must not automatically receive access to every member's personal API key, files or connected accounts.
+
+Allow workspace owners to manage shared integration permissions without displaying the plaintext credentials.
+
+4.4 Cross-tenant release blocker
+
+Create at least two fully isolated test tenants, Tenant A and Tenant B.
+
+Populate each with different users, files, API credentials, connections, workflows and execution history.
+
+Attempt to access Tenant B's resources using every available path while authenticated as Tenant A.
+
+Test:
+
+- Normal HTTP requests.
+- API endpoints.
+- Database queries.
+- Search.
+- Cache lookups.
+- File storage.
+- Exports.
+- MCP tool discovery.
+- MCP tool execution.
+- Background jobs.
+- WebSockets.
+- SSE streams.
+- Notifications.
+- Billing.
+- Analytics.
+- Admin interfaces.
+- Error handling.
+
+Also test with several users inside the same workspace, with different roles.
+
+Acceptance condition: zero unauthorized cross-tenant data access.
+
+Any cross-tenant leak is a release-blocking critical vulnerability. Fix its root cause and add a regression test. Do not hide the issue by changing the UI.
+
+---
+
+5. API KEY AND CREDENTIAL SECURITY
+
+Treat API keys, OAuth tokens, refresh tokens, database passwords and MCP credentials as high-value secrets.
+
+The platform must be designed so ordinary users cannot see other users' keys and platform administrators cannot casually view customer secrets in plaintext.
+
+5.1 API key handling
+
+When a user enters an AI provider API key:
+
+1. Accept it only over HTTPS.
+2. Do not store it in browser local storage, session storage or frontend persistence.
+3. Do not return the submitted key in API responses.
+4. Encrypt it on the server before durable storage.
+5. Store ciphertext and key-management metadata, not plaintext.
+6. Decrypt it only when the authorized backend needs to call the intended provider.
+7. Keep decrypted material in memory only for the minimum necessary period.
+8. Never place the key in a model prompt, tool description or model-visible conversation.
+9. Never put it in application logs, error reports, traces, analytics or job payloads.
+10. Never commit it to GitHub or include it in a test fixture.
+11. Never expose it through browser debugging tools or client-side bundles.
+12. Mask stored credentials in the user interface.
+13. Allow the owner to revoke, replace and rotate credentials.
+14. Record safe metadata such as provider name, owner, connection status, creation time, key version and last successful use.
+15. Ensure failed decryption or unavailable key-management infrastructure causes a safe failure.
+
+5.2 Encryption architecture
+
+Use envelope encryption with a managed KMS or equivalent:
+
+- Generate a data-encryption key for credential encryption.
+- Encrypt each secret using an authenticated encryption mode such as AES-256-GCM or an equivalently approved construction.
+- Wrap the data-encryption key using a KMS-managed key-encryption key.
+- Store ciphertext, nonce, authentication tag, wrapped key and key version.
+- Keep the master key outside the application database.
+- Restrict decrypt permission to the specific backend workloads that require it.
+- Use key rotation procedures.
+- Document recovery and compromise procedures.
+
+Do not invent cryptography or write a custom encryption algorithm.
+
+5.3 Credential isolation
+
+Every credential must be associated with its owner, workspace, provider and permitted purpose.
+
+A user in Workspace A must never obtain a credential belonging to Workspace B.
+
+A worker executing one tenant's job must not be able to retrieve another tenant's credentials.
+
+Avoid using broad platform-wide credentials where per-user or per-workspace authorization is possible.
+
+For OAuth:
+
+- Use the current secure OAuth guidance.
+- Use PKCE where applicable.
+- Validate redirect URIs.
+- Validate state and authorization responses.
+- Request minimum necessary scopes.
+- Protect refresh tokens.
+- Support revocation and reconnection.
+- Keep tokens scoped to the correct user and workspace.
+
+5.4 Credential leakage tests
+
+Create automated tests that deliberately attempt to find secrets in:
+
+- Frontend responses.
+- HTML and JavaScript bundles.
+- Database read endpoints.
+- Logs.
+- Traces.
+- Error messages.
+- Job queues.
+- Audit records.
+- Analytics.
+- Export files.
+- Browser storage.
+- MCP responses.
+- Git history and build artifacts.
+
+Add secret scanning to the development and CI pipeline.
+
+Any plaintext secret appearing in a user-visible response, ordinary log, model prompt or unrelated tenant context is a release-blocking defect.
+
+---
+
+6. MCP AND EXTERNAL CONNECTOR SECURITY
+
+ONE must support compatible remote MCP servers without trusting them blindly.
+
+Use the current official MCP specification and security guidance at implementation time. Verify the exact SDK and protocol version being used.
+
+6.1 MCP Gateway
+
+The gateway must:
+
+- Authenticate every client.
+- Issue or validate appropriately scoped credentials.
+- Bind access to the intended user and workspace.
+- Expose only authorized tools.
+- Enforce tool permissions server-side.
+- Validate input schemas.
+- Enforce request timeouts and quotas.
+- Record execution metadata.
+- Revoke access when a connection or user permission is revoked.
+- Avoid leaking one MCP session's state into another.
+
+Implement current authorization requirements, including token audience validation where applicable. Do not forward an incoming access token blindly to another service. Do not use a token intended for ONE as if it were automatically valid for an external provider.
+
+6.2 Tool trust
+
+Treat tool descriptions, connector output, documents and external content as untrusted data.
+
+A malicious document or tool output must not be able to instruct ONE to reveal secrets, override policies, change permissions or execute unrelated actions.
+
+Separate:
+
+- AI planning.
+- Authorization decisions.
+- Tool execution.
+- Human approval.
+
+The AI may propose an action. The backend decides whether the action is allowed.
+
+6.3 Connector runtime
+
+Use official APIs and OAuth integrations first.
+
+Support compatible remote MCP servers and generic REST/OpenAPI connectors where appropriate.
+
+Browser-based automation may be added only where permitted and technically reliable.
+
+Do not bypass access controls, CAPTCHAs, authentication or website restrictions.
+
+For untrusted connectors:
+
+- Use isolated workers or sandboxed execution.
+- Restrict network egress.
+- Validate outbound destinations.
+- Block access to cloud metadata endpoints and private internal services unless explicitly required and safely controlled.
+- Defend against SSRF and DNS rebinding.
+- Use connector-specific permissions.
+- Apply CPU, memory, execution-time and output-size limits.
+- Keep connector credentials scoped.
+- Terminate or quarantine suspicious workers.
+
+---
+
+7. SUBSCRIPTIONS, PAYMENTS AND MULTIPLE USERS BUYING THE SAME PLAN
+
+Design billing correctly from the beginning.
+
+A plan is a product tier. It is not one global subscription record shared by every customer.
+
+7.1 Separate subscription records
+
+Suppose:
+
+- Customer A buys the Plus plan.
+- Customer B buys the Plus plan.
+- Customer C buys the Plus plan.
+
+All three must receive independent subscription records.
+
+Each subscription must be tied to its own billing customer and, where applicable, its own workspace or billing account.
+
+Customer A must not change Customer B's plan, limits, payment status, invoice history or renewal date.
+
+Never implement billing with one global "current_plan" variable or a single mutable plan record for everyone.
+
+7.2 Individual plans
+
+An individual subscription grants entitlements to its own billing account or personal workspace.
+
+An individual customer must not receive access to another customer's account merely because both paid for the same tier.
+
+Signing in on multiple devices may be supported according to the product's session policy. Sharing an individual subscription with unrelated user accounts must not happen automatically.
+
+7.3 Organization and team plans
+
+A team or enterprise subscription belongs to an organization billing account.
+
+It grants a defined number of seats.
+
+Implement:
+
+- Workspace ownership.
+- Seat allocation.
+- Invitations.
+- Member removal.
+- Role management.
+- Seat limits.
+- Seat usage display.
+- Owner and billing administrator permissions.
+- Seat reassignment rules.
+- Audit history.
+
+A person must not occupy two seats in the same workspace accidentally.
+
+Use database transactions and appropriate locking so two administrators cannot allocate the final available seat twice.
+
+Removing a member must revoke that member's workspace access without deleting another member's data.
+
+7.4 Payment and webhook correctness
+
+Use a payment provider with an appropriate hosted checkout or secure payment flow. Verify current regional availability, supported payment methods, legal requirements, fees and pricing before selecting it.
+
+Never store raw payment-card details in ONE.
+
+Implement:
+
+- Verified webhook signatures.
+- Idempotent checkout creation.
+- A unique provider subscription identifier.
+- Unique webhook event identifiers.
+- Webhook replay protection.
+- Duplicate event handling.
+- Out-of-order event handling.
+- Retryable asynchronous webhook processing.
+- Subscription reconciliation against the authoritative payment provider.
+- Invoice history.
+- Payment-failure states.
+- Renewal handling.
+- Cancellation.
+- Refund handling.
+- Upgrade and downgrade behavior.
+- Proration policy.
+- Grace-period policy.
+- Chargeback handling.
+- Audit events.
+
+A repeated webhook must not create duplicate subscriptions, charge a customer twice or grant extra seats.
+
+A network failure after payment must not leave the payment successful but the subscription permanently unrecognized. Implement reconciliation and recovery.
+
+Define what happens when:
+
+- Payment succeeds.
+- Payment fails.
+- Payment is pending.
+- A webhook arrives twice.
+- Webhooks arrive out of order.
+- A customer cancels.
+- A customer upgrades.
+- A customer downgrades.
+- A refund occurs.
+- A chargeback occurs.
+- A payment provider is unavailable.
+- A customer loses access to their payment account.
+
+Do not silently delete customer data after a failed renewal. Define an explicit grace period, restricted-access policy and data-retention policy.
+
+7.5 Billing acceptance tests
+
+Test at least:
+
+1. Two independent users buy the same plan at the same time.
+2. Hundreds of simulated customers buy the same plan.
+3. Two administrators attempt to purchase or update the same workspace subscription concurrently.
+4. Duplicate checkout requests arrive.
+5. Duplicate webhooks arrive.
+6. Webhooks arrive out of order.
+7. A payment succeeds while the application server restarts.
+8. A payment fails during renewal.
+9. A customer upgrades while another customer remains on the same old plan.
+10. A company reaches its seat limit.
+11. Two administrators attempt to allocate the last seat concurrently.
+12. A removed team member attempts to reuse an old session.
+
+Acceptance condition: no cross-customer billing changes, no duplicate entitlements, no unauthorized seats and no incorrect subscription state.
+
+---
+
+8. THE 100,000-USER CAPACITY REQUIREMENT
+
+Design ONE for a future capacity target of 100,000 concurrent authenticated users or connections.
+
+Do not confuse:
+
+- Registered users.
+- Daily active users.
+- Monthly active users.
+- Concurrent logged-in sessions.
+- Concurrent open network connections.
+- Concurrent active users.
+- Requests per second.
+- Simultaneous tool executions.
+- Simultaneous AI model requests.
+
+These are different measures.
+
+100,000 people being online does not necessarily mean that all 100,000 send requests every second.
+
+The architecture must support realistic idle connections and active workloads separately, and must test sudden bursts.
+
+8.1 Scalability requirements
+
+Design for horizontal scaling of stateless API instances, MCP gateway instances and worker pools.
+
+Consider:
+
+- Load balancing.
+- CDN and edge protection.
+- Connection management.
+- Database connection pooling.
+- Redis capacity.
+- Queue throughput.
+- Worker concurrency.
+- File storage throughput.
+- Search capacity.
+- Model provider limits.
+- Third-party API limits.
+- Network bandwidth.
+- Long-lived connections.
+- Memory usage per connection.
+- Per-tenant traffic fairness.
+- Regional latency.
+- Service discovery and health checks.
+
+Do not allow a single tenant to exhaust all shared resources.
+
+Add fair-use limits, per-tenant quotas and backpressure.
+
+8.2 Database scaling
+
+Design the database for:
+
+- Correct tenant-scoped queries.
+- Appropriate indexes.
+- Connection pooling.
+- Query timeouts.
+- Transaction boundaries.
+- Efficient pagination.
+- Bounded result sizes.
+- Read replicas where useful.
+- Backup and point-in-time recovery.
+- Tested database failover.
+- Capacity monitoring.
+- Safe schema migrations.
+
+Do not use database sharding or excessive microservices without demonstrated need.
+
+Measure query performance before introducing advanced scaling complexity.
+
+8.3 External provider limits
+
+ONE cannot guarantee that external AI providers, websites or connected applications will accept unlimited requests.
+
+For each provider, implement:
+
+- Provider-specific concurrency limits.
+- Rate-limit handling.
+- Retry with exponential backoff and jitter.
+- Bounded retry attempts.
+- Circuit breakers.
+- Request timeouts.
+- Provider health state.
+- User-visible failure messages.
+- Usage accounting.
+- Quota visibility.
+- Failover only where technically and contractually appropriate.
+
+Avoid retry storms when a provider is unavailable.
+
+A user bringing their own API key does not remove ONE's infrastructure costs or the provider's rate limits.
+
+8.4 Provisional performance objectives
+
+Treat these as engineering targets to validate, not existing capabilities or guarantees.
+
+For ordinary authenticated API operations that do not wait for an external model or connector:
+
+- p95 response time target: 300 milliseconds or less.
+- p99 response time target: 800 milliseconds or less.
+- Internal server error target: below 0.1% during the defined normal-load test.
+- Authentication and authorization checks must never be skipped to improve speed.
+
+For external model and connector calls, measure platform overhead separately from upstream service latency.
+
+The gateway should acknowledge accepted asynchronous work promptly and expose its execution state rather than keeping a request open indefinitely.
+
+Define realistic service-level objectives only after measuring the deployed system.
+
+8.5 Capacity report
+
+Produce a capacity report that states:
+
+- Tested concurrent connections.
+- Tested active users.
+- Requests per second.
+- Tool executions per second.
+- Model request concurrency.
+- API p50, p95 and p99 latency.
+- Error rates.
+- Database CPU and memory.
+- Database connection usage.
+- Redis CPU and memory.
+- Queue depth and job latency.
+- Worker CPU and memory.
+- Network bandwidth.
+- Cost per workload profile.
+- The first bottleneck encountered.
+- The maximum sustainable tested load.
+- The maximum tested load before unacceptable degradation.
+
+Never translate a successful 1,000-user test into a claim of 100,000-user capacity.
+
+---
+
+9. PERFORMANCE AND STRESS-TESTING PROGRAMME
+
+Implement automated load tests as code.
+
+Use a suitable load-testing tool such as Grafana k6, or justify an equivalent. Use distributed load generators for large-scale testing.
+
+A phone or ordinary development laptop must not be treated as a sufficient generator for a 100,000-user capacity claim.
+
+Run large tests in an isolated staging environment designed to resemble production. Do not flood real third-party services or production systems without explicit authorization and controlled limits.
+
+9.1 Test stages
+
+Create these stages:
+
+Stage A — Smoke test
+
+Verify that essential endpoints work with minimal load.
+
+Stage B — Baseline test
+
+Establish normal latency, throughput, memory, database use and error rates.
+
+Stage C — Progressive load test
+
+Increase concurrent users gradually:
+
+- 
+
+100. 
+
+- 
+
+500. 
+
+- 1,000.
+- 5,000.
+- 10,000.
+- 25,000.
+- 50,000.
+- 75,000.
+- 100,000.
+
+Record results at each stage. Do not assume that passing one stage means the next stage will pass.
+
+Stage D — Stress test
+
+Increase load beyond the expected operating level in a controlled staging environment.
+
+Identify the actual breaking point and the first saturated component.
+
+Stage E — Spike test
+
+Simulate a rapid traffic surge, including a rise from a small population to the target population within a short period.
+
+Check whether autoscaling, queues, database pools, rate limits and overload protection behave safely.
+
+Stage F — Soak test
+
+Run sustained traffic for an extended period, ideally 6–24 hours when infrastructure and budget permit.
+
+Look for memory leaks, resource leaks, connection exhaustion, queue growth and gradual latency increases.
+
+Stage G — Recovery test
+
+After overload or failure, verify that the application returns to healthy operation without data corruption or manual database repair.
+
+9.2 Workload scenarios
+
+Simulate realistic user behavior rather than sending only repeated health-check requests.
+
+Include:
+
+- Login and session refresh.
+- Dashboard loading.
+- Workspace switching.
+- Tool catalogue searches.
+- Model configuration.
+- Credential metadata retrieval.
+- MCP initialization.
+- MCP tool discovery.
+- Read-only tool execution.
+- Asynchronous tool execution.
+- Workflow creation and status updates.
+- File upload and download.
+- Search.
+- Activity history.
+- Subscription status.
+- Checkout creation using a payment sandbox.
+- Webhook processing.
+- Permission changes.
+- Logout and session revocation.
+
+Test long-lived MCP and streaming connections separately from short HTTP requests.
+
+Test idle authenticated users separately from active users.
+
+Use workload profiles that vary the fraction of active users and the frequency of requests. At minimum, test a target population with approximately 5%, 10% and 20% of users actively making requests during a measurement interval, then test heavier activity and synchronized bursts.
+
+These are workload scenarios, not predictions about actual customers.
+
+9.3 Multi-tenant load tests
+
+Create many synthetic tenants.
+
+Test:
+
+- Many small tenants.
+- A few very large tenants.
+- One tenant generating unusually heavy traffic.
+- Many tenants logging in simultaneously.
+- Many users switching workspaces.
+- Concurrent tool executions from multiple tenants.
+- Simultaneous billing events.
+- Tenant deletion and cleanup.
+- A noisy tenant attempting to consume shared resources.
+
+Verify that heavy usage by one tenant does not expose or corrupt another tenant's data and does not make the platform unusable for everyone else.
+
+9.4 Failure injection tests
+
+Simulate:
+
+- PostgreSQL becomes unavailable.
+- Database connections are exhausted.
+- Redis becomes unavailable.
+- Queue processing stops.
+- A worker crashes during execution.
+- A KMS request fails.
+- A model provider returns 429 responses.
+- A model provider returns 5xx responses.
+- An external connector times out.
+- An OAuth token expires.
+- An API key is revoked.
+- The network becomes unreliable.
+- A webhook is delivered multiple times.
+- A deployment occurs during active sessions.
+- A storage request fails.
+- A region or availability zone becomes unavailable where applicable.
+
+Verify that failures are bounded, secrets remain protected, jobs are not duplicated and users receive accurate status messages.
+
+A KMS outage must not cause secrets to be served without authorization or encryption checks.
+
+9.5 Test reporting
+
+Every performance report must include:
+
+- Test date.
+- Code commit.
+- Environment configuration.
+- Instance types and counts.
+- Database configuration.
+- Load generator configuration.
+- User profile.
+- Concurrency.
+- Requests per second.
+- Duration.
+- Result metrics.
+- Failed thresholds.
+- Bottlenecks.
+- Cost of the test.
+- Known limitations.
+
+Include raw results or reproducible test commands.
+
+Do not alter thresholds after a failed test merely to make the test pass. Any changed threshold must be justified and documented.
+
+---
+
+10. SECURITY THREAT MODEL AND ATTACK TESTS
+
+Create a threat model and maintain it as the product grows.
+
+At minimum, evaluate:
+
+- Cross-tenant access.
+- Broken object-level authorization.
+- Privilege escalation.
+- Session theft.
+- Credential theft.
+- API key disclosure.
+- OAuth token leakage.
+- CSRF.
+- XSS.
+- SQL injection.
+- SSRF.
+- DNS rebinding.
+- Request replay.
+- Webhook forgery.
+- Brute-force login.
+- Credential stuffing.
+- Denial of service.
+- Rate-limit bypass.
+- Malicious file uploads.
+- Unsafe deserialization.
+- Dependency vulnerabilities.
+- Supply-chain compromise.
+- Malicious MCP server behavior.
+- Tool-output prompt injection.
+- Unauthorized tool execution.
+- Excessive permissions.
+- Insecure background jobs.
+- Information leakage in logs.
+- Improper account deletion.
+- Billing manipulation.
+- Subscription race conditions.
+- Insider misuse.
+- Insecure administrative access.
+
+For each threat, document:
+
+1. Asset at risk.
+2. Attack surface.
+3. Attacker capability.
+4. Possible impact.
+5. Preventive control.
+6. Detection method.
+7. Recovery plan.
+8. Automated regression test.
+
+Perform automated security testing, dependency scanning, secret scanning, static analysis and appropriate dynamic testing.
+
+Do not claim a professional penetration test has occurred unless one actually has.
+
+---
+
+11. AUTHENTICATION, SESSIONS AND ADMINISTRATION
+
+Implement:
+
+- Secure account registration.
+- Email verification where appropriate.
+- Password security using established password hashing.
+- Secure password reset.
+- Session rotation.
+- Session revocation.
+- Refresh-token protection.
+- CSRF protection where applicable.
+- Secure cookie configuration.
+- Optional or required MFA according to account type and risk.
+- Login attempt protection.
+- Suspicious login detection.
+- Device and session management.
+- Organization invitations.
+- Role-based access control.
+
+Define roles such as:
+
+- Personal owner.
+- Workspace owner.
+- Organization administrator.
+- Billing administrator.
+- Developer.
+- Member.
+- Read-only viewer.
+- Platform support.
+- Platform administrator.
+
+Do not give platform support unrestricted access to customer data.
+
+Use least privilege, audited support access and time-limited administrative elevation.
+
+Never allow an administrator to bypass tenant isolation through an ordinary application endpoint.
+
+---
+
+12. DATA MODEL
+
+Design a normalized, migration-managed schema.
+
+Include at least these logical entities where appropriate:
+
+- users
+- user_sessions
+- workspaces
+- workspace_members
+- workspace_invitations
+- roles
+- permissions
+- billing_accounts
+- subscriptions
+- subscription_items
+- plans
+- plan_entitlements
+- seat_allocations
+- payment_customers
+- invoices
+- payment_webhook_events
+- model_providers
+- model_credentials
+- model_configs
+- integrations
+- connected_accounts
+- connector_credentials
+- mcp_servers
+- mcp_sessions
+- tools
+- tool_permissions
+- tool_executions
+- tool_approvals
+- workflow_definitions
+- workflow_executions
+- usage_events
+- audit_logs
+- api_keys
+- files_metadata
+- notifications
+- connector_versions
+
+For each table, document:
+
+- Purpose.
+- Primary key.
+- Foreign keys.
+- Tenant ownership.
+- Unique constraints.
+- Indexes.
+- Data retention.
+- Sensitivity classification.
+- Deletion behavior.
+
+Every tenant-owned table must have a safe, enforceable tenant relationship.
+
+Use database constraints to prevent invalid states rather than relying exclusively on application code.
+
+Avoid storing unnecessary personal information.
+
+---
+
+13. USAGE LIMITS, FAIRNESS AND COST CONTROL
+
+ONE must not allow one account to exhaust shared infrastructure.
+
+Build configurable limits for:
+
+- API requests.
+- Concurrent model requests.
+- Tool executions.
+- Workflow executions.
+- Active MCP sessions.
+- Number of connected integrations.
+- Storage.
+- File size.
+- Background job concurrency.
+- Connector execution time.
+- Output size.
+- Usage per plan.
+
+Use configurable plan entitlements rather than hardcoding plan rules throughout the application.
+
+Implement per-user and per-workspace quotas.
+
+Use a clear usage ledger with safe, auditable accounting.
+
+Handle quota exhaustion predictably. Do not silently drop accepted jobs or charge for operations that were never completed.
+
+Prepare an infrastructure cost model for 1,000, 10,000 and 100,000 concurrent sessions. Include model usage, external provider charges, database, storage, cache, queue, network, monitoring, load testing and support.
+
+Do not invent cloud prices. Retrieve current provider pricing when doing cost calculations and clearly label assumptions.
+
+Do not claim a zero-cost free tier can reliably serve 100,000 concurrent users.
+
+---
+
+14. OBSERVABILITY AND INCIDENT RESPONSE
+
+Build dashboards for:
+
+- User and workspace activity.
+- API throughput.
+- API latency.
+- Error rate.
+- Authentication failures.
+- Authorization denials.
+- Tool execution success rate.
+- MCP gateway health.
+- Model provider latency.
+- Connector health.
+- Queue depth.
+- Worker saturation.
+- Database connections.
+- Database query latency.
+- Redis health.
+- Storage errors.
+- Subscription state.
+- Payment webhook failures.
+- Secret access events.
+- Rate-limit events.
+
+Logs must be structured and useful without containing secrets or unnecessary private content.
+
+Propagate correlation IDs across API requests, workers and tool executions, but never use a correlation ID as authorization proof.
+
+Prepare incident procedures for:
+
+- Suspected API key leak.
+- OAuth token compromise.
+- Cross-tenant data exposure.
+- Payment processing failure.
+- Database outage.
+- Queue outage.
+- Major provider outage.
+- Malicious connector.
+- Unauthorized administration.
+- Accidental data deletion.
+
+Include credential revocation, key rotation, session invalidation, incident scope assessment, customer communication and recovery.
+
+Define backup and restore procedures. Test actual restoration rather than merely checking that a backup job reports success.
+
+---
+
+15. DEVELOPMENT AND IMPLEMENTATION ROADMAP
+
+Do not attempt to build every feature and every integration at the same time.
+
+Implement a working, secure foundation first.
+
+Phase 0 — Repository and architecture audit
+
+Deliver:
+
+- Current repository report.
+- Architecture diagram.
+- Dependency and runtime report.
+- Security gap report.
+- Data-flow diagram.
+- Threat model.
+- Implementation roadmap.
+- Decisions and trade-offs.
+
+Do not make destructive changes in this phase.
+
+Phase 1 — Secure platform foundation
+
+Implement:
+
+- Authentication.
+- Personal workspaces.
+- Organization workspaces.
+- Membership and roles.
+- Tenant-scoped database access.
+- Database Row-Level Security.
+- Secure configuration.
+- Secret vault foundation.
+- Audit events.
+- Basic automated tests.
+
+The two-tenant isolation tests must pass before building sensitive integrations.
+
+Phase 2 — Model connectivity
+
+Implement:
+
+- Provider adapter interface.
+- At least two cloud model provider adapters.
+- User-owned API keys.
+- Encrypted credential storage.
+- Model configuration.
+- Usage metadata.
+- Provider rate-limit handling.
+- Timeout and retry policies.
+
+Do not expose secret values to the frontend or model conversation.
+
+Phase 3 — Integration framework
+
+Implement the connector interface and a small set of real integrations.
+
+Start with a limited, useful set such as GitHub, Google Drive and Google Calendar, subject to API availability and authorization.
+
+Support:
+
+- OAuth or API-key authentication.
+- Connection status.
+- Tool catalogue.
+- Permission selection.
+- Disconnect and revocation.
+- Read-only operations first.
+- Explicit approval for write operations.
+
+Do not build fake integrations with hardcoded success responses.
+
+Phase 4 — MCP Gateway
+
+Implement:
+
+- Authenticated remote MCP access.
+- Scoped workspace connections.
+- Tool discovery.
+- Tool execution.
+- Permission enforcement.
+- Session isolation.
+- Request limits.
+- Audit events.
+- Revocation.
+- Cross-tenant security tests.
+
+Verify current MCP protocol and authorization requirements before implementation.
+
+Phase 5 — Billing and entitlements
+
+Implement:
+
+- Plan catalogue.
+- Independent customer subscriptions.
+- Team subscriptions and seats.
+- Secure checkout integration.
+- Webhook verification.
+- Idempotency.
+- Subscription reconciliation.
+- Usage limits.
+- Upgrade, downgrade and cancellation behavior.
+
+Test two or more customers buying the same plan concurrently.
+
+Phase 6 — Operational readiness
+
+Implement:
+
+- Metrics.
+- Logs.
+- Tracing.
+- Health checks.
+- Alerts.
+- Backups.
+- Recovery procedures.
+- CI/CD.
+- Dependency and secret scanning.
+- Staging deployment.
+- Rollback procedures.
+
+Phase 7 — Performance readiness
+
+Implement the k6 or equivalent load-test suite.
+
+Progressively test the target connection and workload levels.
+
+Fix measured bottlenecks. Retest after every material infrastructure change.
+
+Do not advance to a 100,000-user production claim on the basis of estimates alone.
+
+Phase 8 — Controlled beta
+
+Start with a small, invited user group.
+
+Track:
+
+- Successful account creation.
+- Successful provider connection.
+- Successful integration connection.
+- Tool discovery success.
+- Tool execution success.
+- Cross-tenant test status.
+- Credential leakage test status.
+- User-visible errors.
+- Infrastructure cost.
+- Repeat usage.
+- Support issues.
+
+Only expand when reliability and security requirements are met.
+
+---
+
+16. AUTOMATED TESTING REQUIREMENTS
+
+Build and maintain:
+
+Unit tests: business logic, authorization, quota calculation, credential handling and entitlement rules.
+
+Integration tests: database, cache, queue, payment sandbox, OAuth callbacks and connector behavior.
+
+Tenant isolation tests: every tenant-owned data path.
+
+Security tests: credential exposure, privilege escalation, IDOR, CSRF, SSRF and input validation.
+
+MCP tests: authentication, authorization, discovery, execution, session isolation and revocation.
+
+Billing tests: concurrency, webhooks, duplicate events, subscription changes and seat allocation.
+
+Load tests: staged concurrency, throughput, latency, stress, spike, soak and recovery.
+
+End-to-end tests: real user journeys through the frontend and backend.
+
+Every bug fixed must receive a regression test where practical.
+
+A green build is not proof that the application is secure or scalable.
+
+---
+
+17. RELEASE ACCEPTANCE GATES
+
+Do not label ONE production-ready until all applicable gates pass.
+
+Gate A — Functional correctness
+
+- Account and workspace creation work.
+- Model connection works.
+- Integration connection works.
+- Authorized tool discovery works.
+- Authorized tool execution works.
+- Billing entitlements work.
+- Revocation works.
+
+Gate B — Data isolation
+
+- Tenant A cannot retrieve Tenant B's records.
+- Tenant A cannot retrieve Tenant B's credentials.
+- Tenant A cannot execute Tenant B's tools.
+- Cache, file, search, queue and MCP isolation tests pass.
+- Workspace roles are correctly enforced.
+
+Required result: zero unauthorized cross-tenant access.
+
+Gate C — Secret security
+
+- API keys are encrypted at rest.
+- Plaintext keys are not returned to the client.
+- Keys are absent from logs and traces.
+- Keys are absent from model prompts.
+- Only authorized backend execution can access them.
+- Revocation works.
+- Key rotation is documented and tested.
+
+Gate D — Billing correctness
+
+- Multiple customers can buy the same plan independently.
+- Team subscriptions use explicit seats.
+- Duplicate webhooks do not duplicate entitlements.
+- Concurrent seat allocation cannot exceed the purchased limit.
+- Customer A cannot modify Customer B's subscription.
+
+Gate E — Performance
+
+- Defined load profiles pass their documented thresholds.
+- The actual tested concurrent connections and active workloads are reported.
+- Bottlenecks are identified.
+- Overload protection works.
+- Recovery tests pass.
+- No unsupported capacity claims are made.
+
+Gate F — Operational reliability
+
+- Backups are created.
+- Restoration has been tested.
+- Service health is observable.
+- Alerts work.
+- Deployments can be rolled back.
+- Major incident procedures exist.
+
+A critical security failure blocks release even when all functional tests pass.
+
+---
+
+18. HOW YOU MUST WORK AS THE CODING AGENT
+
+Follow these rules throughout implementation:
+
+1. Inspect before editing.
+2. Never overwrite working functionality without justification.
+3. Work in small, testable phases.
+4. Explain major architectural decisions.
+5. Check current official documentation before choosing protocol or library behavior.
+6. Use maintained dependencies.
+7. Avoid unnecessary dependencies.
+8. Use strict typing and input validation.
+9. Keep secrets out of source control.
+10. Never fabricate a working feature.
+11. Never fabricate a test result.
+12. Never claim a production deployment occurred unless it did.
+13. Never call a mocked integration a live integration.
+14. Never call a local test a 100,000-user load test.
+15. Never weaken authorization or tenant isolation to make a test pass.
+16. Do not disable security checks to make the application appear functional.
+17. Add migration and rollback considerations for database changes.
+18. Document environment variables in ".env.example" using placeholders only.
+19. Keep test credentials and synthetic user data separate from real customer data.
+20. Report blockers such as missing credentials, infrastructure, permissions or unavailable services honestly.
+
+After each phase, report:
+
+- What changed.
+- Exact files created or modified.
+- Architecture decisions.
+- Tests executed.
+- Exact test results.
+- Known defects.
+- Security implications.
+- Performance implications.
+- Remaining work.
+- Commands to reproduce the result.
+
+Do not move to the next phase when a critical security or correctness test fails.
+
+---
+
+19. FIRST TASK — START NOW
+
+Do not immediately attempt to build the entire platform.
+
+First inspect the existing project and produce:
+
+1. A concise description of the current architecture.
+2. A proposed final architecture for ONE.
+3. A diagram of the request and data flow.
+4. A complete tenant-isolation design.
+5. A credential vault design.
+6. An independent subscription and team-seat design.
+7. A 100,000-concurrent-connection capacity-testing plan.
+8. A threat model.
+9. A phased implementation plan.
+10. The first small, testable implementation milestone.
+
+After presenting the findings, begin Phase 1 only where the repository and available infrastructure permit it.
+
+The final objective is not merely a platform that looks impressive in a demonstration.
+
+The objective is a platform where:
+
+- Users can connect their digital tools.
+- AI models can access only explicitly authorized capabilities.
+- One customer cannot see another customer's information.
+- API keys and credentials are protected.
+- Payments and subscriptions remain independent.
+- Team access is controlled by roles and seats.
+- Heavy users cannot take down the entire platform.
+- Failures are contained and recoverable.
+- Performance claims are backed by reproducible measurements.
+
+Build ONE as a secure, modular, multi-tenant platform that can grow from a small working MVP into a properly tested large-scale service.
