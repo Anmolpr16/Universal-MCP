@@ -1,10 +1,14 @@
--- ONE Platform — Production PostgreSQL Schema & Row-Level Security Migration (001)
+-- MARCO-POLIT Platform — Production PostgreSQL Schema & Row-Level Security Migration (001)
 -- Designed as defense-in-depth multi-tenant isolation.
 -- Every pooled connection MUST execute inside a transaction that sets:
 --   SET LOCAL app.current_user_id = '<uuid>';
 --   SET LOCAL app.current_workspace_id = '<uuid>';
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+DO $$ BEGIN
+  CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
 
 CREATE TABLE users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

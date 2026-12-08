@@ -145,7 +145,7 @@ export function VaultView({ user, activeWorkspace, onVaultChanged }: VaultViewPr
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Credential Vault</h1>
           <p className="mt-1 text-sm text-slate-600">
-            ONE Vault encrypts every API key and token server-side before storage. Plaintext
+            MARCO-POLIT Vault encrypts every API key and token server-side before storage. Plaintext
             secrets are never returned or logged.
           </p>
         </div>

@@ -159,7 +159,7 @@ export function ToolsView({ activeWorkspace }: ToolsViewProps) {
       setCustomName('');
       setCustomDesc('');
       setCustomUrl('');
-      setFeedback('Custom connector tool registered in ONE Studio.');
+      setFeedback('Custom connector tool registered in MARCO-POLIT Studio.');
       await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to register custom tool.');
@@ -187,7 +187,7 @@ export function ToolsView({ activeWorkspace }: ToolsViewProps) {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Inspect authorized tools, enforce human approval gates on consequential writes, run tool
-          actions, or publish SSRF-guarded custom HTTP tools via ONE Studio.
+          actions, or publish SSRF-guarded custom HTTP tools via MARCO-POLIT Studio.
         </p>
       </div>
 
@@ -396,11 +396,11 @@ export function ToolsView({ activeWorkspace }: ToolsViewProps) {
         )}
       </section>
 
-      {/* ONE Studio + Recent Executions */}
+      {/* MARCO-POLIT Studio + Recent Executions */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">ONE Studio: Custom REST Tool</h2>
+            <h2 className="text-base font-semibold text-slate-900">MARCO-POLIT Studio: Custom REST Tool</h2>
             <p className="mt-1 text-xs text-slate-500">
               All custom URLs must pass HTTPS + private/metadata IP SSRF egress validation.
             </p>

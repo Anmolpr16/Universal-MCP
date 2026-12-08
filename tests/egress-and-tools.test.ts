@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createApp } from '../server/app';
+import { executeWorkspaceTool } from '../server/connectors';
 import { openDatabase } from '../server/db';
 import { EgressBlockedError, validateOutboundUrl } from '../server/egress-guard';
 
@@ -31,7 +32,7 @@ async function callApi(
   path: string,
   opts: { method?: string; cookie?: string; bearer?: string; body?: unknown } = {}
 ) {
-  const headers: Record<string, string> = { 'X-Requested-With': 'ONE-Web' };
+  const headers: Record<string, string> = { 'X-Requested-With': 'MARCO-POLIT-Web' };
   if (opts.cookie) headers.Cookie = opts.cookie;
   if (opts.bearer) headers.Authorization = `Bearer ${opts.bearer}`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -88,6 +89,7 @@ test('Tool execution approval gate, workflow idempotency, PAT workspace isolatio
         displayName: 'Alice Owner',
         password: 'StrongPassword#2026',
         useCase: 'developer',
+        confirmAdultAge: true,
       },
     });
     assert.equal(regA.status, 201);
@@ -101,6 +103,7 @@ test('Tool execution approval gate, workflow idempotency, PAT workspace isolatio
         displayName: 'Bob Other',
         password: 'StrongPassword#2026',
         useCase: 'business',
+        confirmAdultAge: true,
       },
     });
     assert.equal(regB.status, 201);
@@ -223,6 +226,37 @@ test('Tool execution approval gate, workflow idempotency, PAT workspace isolatio
     });
     assert.equal(ssrfCustomTool.status, 400);
     assert.equal(ssrfCustomTool.json.code, 'EGRESS_BLOCKED');
+
+    // 7. Outbound http.get_json refuses HTTP 302 redirect bounce to metadata IP
+    const redirectServer = http.createServer((_req, res) => {
+      res.writeHead(302, { Location: 'http://169.254.169.254/latest/meta-data/' });
+      res.end();
+    });
+    await new Promise<void>((resolve) => redirectServer.listen(0, '127.0.0.1', resolve));
+    const redirectAddr = redirectServer.address();
+    const redirectPort = typeof redirectAddr === 'object' && redirectAddr ? redirectAddr.port : 0;
+
+    try {
+      await callApi(baseUrl, `/api/v1/workspaces/${wsAId}/connectors`, {
+        method: 'POST',
+        cookie: cookieA,
+        body: { connectorKey: 'http_webhook' },
+      });
+
+      await assert.rejects(() =>
+        executeWorkspaceTool(db, {
+          userId: regA.json.user.id,
+          workspaceId: wsAId,
+          toolName: 'http.get_json',
+          input: { url: `http://127.0.0.1:${redirectPort}/bounce` },
+          source: 'console',
+          correlationId: 'redirect-ssrf-test',
+          allowHttpLocalTest: true,
+        })
+      );
+    } finally {
+      await new Promise<void>((resolve) => redirectServer.close(() => resolve()));
+    }
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();

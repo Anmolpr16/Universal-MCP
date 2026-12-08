@@ -98,10 +98,10 @@ export function buildOpenApiSpec() {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'ONE Platform Public & Control Plane API',
+      title: 'MARCO-POLIT Platform Public & Control Plane API',
       version: '1.0.0',
       description:
-        'Versioned multi-tenant REST API and MCP Streamable HTTP Gateway for ONE.',
+        'Versioned multi-tenant REST API and MCP Streamable HTTP Gateway for MARCO-POLIT.',
     },
     servers: [{ url: '/api/v1' }],
     paths: {
@@ -118,13 +118,13 @@ export function buildOpenApiSpec() {
         post: { summary: 'Encrypt and store a new credential via AES-256-GCM' },
       },
       '/workspaces/{workspaceId}/models/complete': {
-        post: { summary: 'Execute model prompt via ONE Router' },
+        post: { summary: 'Execute model prompt via MARCO-POLIT Router' },
       },
       '/workspaces/{workspaceId}/tools/execute': {
         post: { summary: 'Execute authorized workspace tool with approval gates' },
       },
       '/workspaces/{workspaceId}/workflows/{workflowId}/run': {
-        post: { summary: 'Execute ONE Flow workflow with idempotency support' },
+        post: { summary: 'Execute MARCO-POLIT Flow workflow with idempotency support' },
       },
       '/mcp/gateway': {
         post: { summary: 'Authenticated Streamable HTTP MCP JSON-RPC endpoint' },

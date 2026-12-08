@@ -24,6 +24,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [useCase, setUseCase] = useState<WorkspaceUseCase>('individual');
+  const [confirmAdultAge, setConfirmAdultAge] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,11 +36,15 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (mode === 'register' && !confirmAdultAge) {
+      setError('You must confirm you are at least 18 years old to create an account.');
+      return;
+    }
     setBusy(true);
     try {
       const payload =
         mode === 'register'
-          ? await api.register({ email, displayName, password, useCase })
+          ? await api.register({ email, displayName, password, useCase, confirmAdultAge })
           : await api.login({ email, password });
       setPassword('');
       onAuthenticated(payload);
@@ -82,7 +87,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            ONE
+            MARCO-POLIT
           </span>
           <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
             <span className="whitespace-nowrap shrink-0">Multi-Tenant Control Plane</span>
@@ -134,7 +139,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  ONE Vault Envelope Encryption
+                  MARCO-POLIT Vault Envelope Encryption
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
                   Credentials are encrypted server-side with AES-256-GCM and wrapped per-secret
@@ -261,26 +266,42 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </div>
 
               {mode === 'register' && (
-                <div>
-                  <label
-                    htmlFor="auth-use-case"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    Primary Workspace Use Case
+                <>
+                  <div>
+                    <label
+                      htmlFor="auth-use-case"
+                      className="block text-sm font-medium text-slate-700"
+                    >
+                      Primary Workspace Use Case
+                    </label>
+                    <select
+                      id="auth-use-case"
+                      value={useCase}
+                      onChange={(e) => setUseCase(e.target.value as WorkspaceUseCase)}
+                      className="mt-1.5 w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    >
+                      {USE_CASE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label className="flex items-start gap-2.5 text-xs text-slate-600">
+                    <input
+                      id="auth-confirm-age"
+                      type="checkbox"
+                      checked={confirmAdultAge}
+                      onChange={(e) => setConfirmAdultAge(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+                    />
+                    <span>
+                      I confirm I am at least 18 years old and eligible to create an account under
+                      MARCO-POLIT&apos;s pre-release Terms &amp; Privacy Notice.
+                    </span>
                   </label>
-                  <select
-                    id="auth-use-case"
-                    value={useCase}
-                    onChange={(e) => setUseCase(e.target.value as WorkspaceUseCase)}
-                    className="mt-1.5 w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                  >
-                    {USE_CASE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                </>
               )}
 
               <button
@@ -294,7 +315,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     ? 'Authenticating...'
                     : mode === 'register'
                     ? 'Create Account & Personal Workspace'
-                    : 'Sign In to ONE'}
+                    : 'Sign In to MARCO-POLIT'}
                 </span>
               </button>
             </form>
@@ -352,7 +373,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       </main>
 
       <footer className="border-t border-slate-200 bg-white px-6 py-4 text-center text-xs text-slate-500">
-        ONE Platform · Universal AI Control Plane · Strict Server-Side Tenant Isolation
+        MARCO-POLIT Platform (Stage 1 Internal Alpha) · BYO API Keys · Live Billing &amp; Public GA Pending ·{' '}
+        <a href="/api/v1/status" target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
+          Service Status JSON
+        </a>
       </footer>
     </div>
   );

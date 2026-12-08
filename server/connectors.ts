@@ -3,17 +3,33 @@ import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { recordAuditEvent, resolveTenantContext, withTransaction } from './db';
 import { validateOutboundUrl } from './egress-guard';
+import { FeatureDisabledError, isFeatureEnabled } from './feature-flags';
 import { hasPermission } from './rbac';
 import { decryptSecret } from './vault';
 
 export type SupportTier = 'official' | 'oauth_configurable' | 'community' | 'experimental' | 'unavailable';
 export type RiskLevel = 'read_only' | 'consequential';
 
+export type VerificationStatus =
+  | 'Official Verified'
+  | 'OAuth Configurable'
+  | 'Unverified Community Spec'
+  | 'Experimental Unreviewed'
+  | 'Disabled / Unavailable';
+
 export interface ConnectorDefinition {
   connectorKey: string;
   name: string;
   category: string;
   supportTier: SupportTier;
+  publisher: string;
+  version: string;
+  verificationStatus: VerificationStatus;
+  requiredSubscription: 'Free+' | 'Plus+' | 'N/A';
+  permissionsSummary: string;
+  knownLimitations: string;
+  lastReviewedAt: string;
+  supportContact: string;
   authMode: 'workspace_builtin' | 'vault_token' | 'oauth' | 'none';
   description: string;
   tools: Array<{
@@ -26,12 +42,20 @@ export interface ConnectorDefinition {
 export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
   {
     connectorKey: 'one_docs',
-    name: 'ONE Workspace Knowledge',
+    name: 'MARCO-POLIT Workspace Knowledge',
     category: 'Documents & Writing',
     supportTier: 'official',
+    publisher: 'MARCO-POLIT Platform Core',
+    version: '1.0.0',
+    verificationStatus: 'Official Verified',
+    requiredSubscription: 'Free+',
+    permissionsSummary: 'Scoped read/write/delete inside active workspace documents only.',
+    knownLimitations: 'Plain UTF-8 text up to 32 KB per document; no binary attachments yet.',
+    lastReviewedAt: '2026-12-07',
+    supportContact: 'Platform Support (configured at GA)',
     authMode: 'workspace_builtin',
     description:
-      'Tenant-isolated workspace notes and engineering documents stored inside ONE.',
+      'Tenant-isolated workspace notes and engineering documents stored inside MARCO-POLIT.',
     tools: [
       { name: 'docs.list', description: 'List documents in active workspace', riskLevel: 'read_only' },
       { name: 'docs.read', description: 'Read a document by ID', riskLevel: 'read_only' },
@@ -44,6 +68,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'GitHub REST API',
     category: 'Software Development',
     supportTier: 'official',
+    publisher: 'MARCO-POLIT Platform Core',
+    version: '1.0.0',
+    verificationStatus: 'Official Verified',
+    requiredSubscription: 'Free+',
+    permissionsSummary: 'Uses your Vault-encrypted GitHub PAT; issue creation requires approval.',
+    knownLimitations: 'Supports repo listing, issue listing, and issue creation; PR diffs not bundled.',
+    lastReviewedAt: '2026-12-07',
+    supportContact: 'Platform Support (configured at GA)',
     authMode: 'vault_token',
     description:
       'Live GitHub repositories and issues via your Vault-encrypted Personal Access Token.',
@@ -58,6 +90,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'HTTPS REST / Webhook Bridge',
     category: 'APIs & Webhooks',
     supportTier: 'official',
+    publisher: 'MARCO-POLIT Platform Core',
+    version: '1.0.0',
+    verificationStatus: 'Official Verified',
+    requiredSubscription: 'Free+',
+    permissionsSummary: 'HTTPS-only public egress; blocks private IPs, metadata endpoints, and redirects.',
+    knownLimitations: '64 KB response cap; 15s synchronous execution timeout.',
+    lastReviewedAt: '2026-12-07',
+    supportContact: 'Platform Support (configured at GA)',
     authMode: 'vault_token',
     description:
       'SSRF-guarded outbound HTTPS requests with optional Vault Bearer token injection.',
@@ -71,6 +111,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'Google Drive',
     category: 'Documents & Files',
     supportTier: 'oauth_configurable',
+    publisher: 'MARCO-POLIT Platform Core',
+    version: '0.9.0-beta',
+    verificationStatus: 'OAuth Configurable',
+    requiredSubscription: 'Free+',
+    permissionsSummary: 'Read-only Drive v3 metadata listing using user-supplied Vault OAuth access token.',
+    knownLimitations: 'Automated browser OAuth refresh flow is pending; expired tokens must be re-attached.',
+    lastReviewedAt: '2026-12-07',
+    supportContact: 'Platform Support (configured at GA)',
     authMode: 'oauth',
     description:
       'Lists Google Drive files when a valid Workspace OAuth access token is attached in Vault.',
@@ -83,6 +131,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'Google Calendar',
     category: 'Productivity & Scheduling',
     supportTier: 'oauth_configurable',
+    publisher: 'MARCO-POLIT Platform Core',
+    version: '0.9.0-beta',
+    verificationStatus: 'OAuth Configurable',
+    requiredSubscription: 'Free+',
+    permissionsSummary: 'Read-only upcoming events listing using user-supplied Vault OAuth access token.',
+    knownLimitations: 'Automated browser OAuth refresh flow is pending; event creation not bundled.',
+    lastReviewedAt: '2026-12-07',
+    supportContact: 'Platform Support (configured at GA)',
     authMode: 'oauth',
     description:
       'Reads upcoming calendar events when a valid Workspace OAuth token is attached in Vault.',
@@ -95,6 +151,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'Slack Workspace (Community Spec)',
     category: 'Communication',
     supportTier: 'community',
+    publisher: 'Community Manifest',
+    version: '0.1.0-spec',
+    verificationStatus: 'Unverified Community Spec',
+    requiredSubscription: 'Plus+',
+    permissionsSummary: 'Not bundled natively; requires explicit Custom Connector Studio setup.',
+    knownLimitations: 'Not security-reviewed for one-click install; register only approved endpoints.',
+    lastReviewedAt: 'Unreviewed',
+    supportContact: 'Community / Workspace Admin',
     authMode: 'oauth',
     description: 'Community OpenAPI connector manifest; attach via Custom Connector Studio.',
     tools: [],
@@ -104,6 +168,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'Figma Design Files (Experimental)',
     category: 'Design & UI/UX',
     supportTier: 'experimental',
+    publisher: 'MARCO-POLIT Labs (Experimental)',
+    version: '0.1.0-exp',
+    verificationStatus: 'Experimental Unreviewed',
+    requiredSubscription: 'Plus+',
+    permissionsSummary: 'Not bundled natively; read-only REST usage via Custom Connector Studio.',
+    knownLimitations: 'Experimental schema only; no official connector review or SLA.',
+    lastReviewedAt: 'Unreviewed',
+    supportContact: 'Experimental (No SLA)',
     authMode: 'vault_token',
     description: 'Experimental read-only design token inspection via Custom Connector Studio.',
     tools: [],
@@ -113,6 +185,14 @@ export const CONNECTOR_MARKETPLACE: ConnectorDefinition[] = [
     name: 'Unrestricted Local Desktop GUI Control',
     category: 'Desktop Automation',
     supportTier: 'unavailable',
+    publisher: 'Blocked Policy',
+    version: '0.0.0',
+    verificationStatus: 'Disabled / Unavailable',
+    requiredSubscription: 'N/A',
+    permissionsSummary: 'Zero access — permanently blocked in cloud multi-tenant environment.',
+    knownLimitations: 'Cannot run local OS mouse/keyboard automation inside multi-tenant cloud runtime.',
+    lastReviewedAt: '2026-12-07',
+    supportContact: 'N/A',
     authMode: 'none',
     description:
       'Unavailable in cloud multi-tenant runtime to preserve sandbox containment.',
@@ -439,6 +519,26 @@ export async function executeWorkspaceTool(
     throw new Error(`Tool '${tool.name}' is disabled by workspace permissions.`);
   }
 
+  const featureKey = tool.isCustom
+    ? 'feature.custom_studio.enabled'
+    : `connector.${tool.connectorKey}.enabled`;
+  if (!isFeatureEnabled(db, featureKey, ctx.workspaceId)) {
+    recordAuditEvent(db, {
+      workspaceId: ctx.workspaceId,
+      actorUserId: ctx.userId,
+      correlationId: params.correlationId,
+      action: 'tool.execution_denied_kill_switch',
+      resourceType: 'connector',
+      resourceId: tool.connectorKey,
+      outcome: 'denied',
+      metadata: { featureKey, toolName: tool.name },
+    });
+    throw new FeatureDisabledError(
+      `Connector '${tool.connectorKey}' is currently disabled by platform safety controls.`,
+      'CONNECTOR_DISABLED'
+    );
+  }
+
   // 8. Validate input against strict schema
   let validatedInput: Record<string, unknown> = params.input ?? {};
   if (TOOL_SCHEMAS[tool.name]) {
@@ -607,7 +707,7 @@ export async function executeWorkspaceTool(
       const headers = {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${secretValue}`,
-        'User-Agent': 'ONE-Platform',
+        'User-Agent': 'marco-polit-platform',
       };
       if (tool.name === 'github.list_repos') {
         const perPage = Number(validatedInput.perPage ?? 10);
@@ -658,7 +758,7 @@ export async function executeWorkspaceTool(
       });
       const reqHeaders: Record<string, string> = {
         Accept: 'application/json',
-        'User-Agent': 'ONE-Connector-Runtime',
+        'User-Agent': 'MARCO-POLIT-Connector-Runtime',
       };
       if (secretValue) {
         reqHeaders.Authorization = `Bearer ${secretValue}`;
@@ -673,12 +773,13 @@ export async function executeWorkspaceTool(
           tool.name === 'http.post_json'
             ? JSON.stringify(validatedInput.payload ?? {})
             : undefined,
+        redirect: 'error',
         signal: AbortSignal.timeout(15_000),
       });
       const text = await res.text();
       output = { status: res.status, body: text.slice(0, 16384) };
     } else if (tool.name === 'gdrive.list_files') {
-      if (!secretValue) throw new Error('Google Drive requires an OAuth token in ONE Vault.');
+      if (!secretValue) throw new Error('Google Drive requires an OAuth token in MARCO-POLIT Vault.');
       const pageSize = Number(validatedInput.pageSize ?? 10);
       const res = await fetch(
         `https://www.googleapis.com/drive/v3/files?pageSize=${pageSize}&fields=files(id,name,mimeType)`,
@@ -690,7 +791,7 @@ export async function executeWorkspaceTool(
       if (!res.ok) throw new Error(`Google Drive API responded ${res.status}`);
       output = await res.json();
     } else if (tool.name === 'gcal.list_events') {
-      if (!secretValue) throw new Error('Google Calendar requires an OAuth token in ONE Vault.');
+      if (!secretValue) throw new Error('Google Calendar requires an OAuth token in MARCO-POLIT Vault.');
       const maxResults = Number(validatedInput.maxResults ?? 10);
       const timeMin = encodeURIComponent(new Date().toISOString());
       const res = await fetch(
@@ -728,6 +829,7 @@ export async function executeWorkspaceTool(
         method: custom.http_method,
         headers,
         body: custom.http_method === 'GET' ? undefined : JSON.stringify(validatedInput),
+        redirect: 'error',
         signal: AbortSignal.timeout(15_000),
       });
       const text = await res.text();

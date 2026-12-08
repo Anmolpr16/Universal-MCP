@@ -6,6 +6,7 @@ import {
   allocateWorkspaceSeat,
   BillingError,
   createCheckoutSession,
+  PLAN_COMMERCIAL_TERMS,
   processVerifiedWebhook,
   releaseWorkspaceSeat,
   signWebhookPayload,
@@ -18,6 +19,11 @@ import {
 } from './connectors';
 import { recordAuditEvent, type TenantContext, withTransaction } from './db';
 import { validateOutboundUrl } from './egress-guard';
+import {
+  FeatureDisabledError,
+  isFeatureEnabled,
+  listFeatureFlagsForWorkspace,
+} from './feature-flags';
 import { type McpGatewayManager, probeRemoteMcpServer } from './mcp-gateway';
 import {
   type ModelProviderId,
@@ -101,7 +107,7 @@ export function registerPlatformRoutes(
   const { requireAuth, enforceWorkspaceTenant, mcpGateway, resolveCookieOrBearerForMcp } = deps;
 
   // =========================================================================
-  // ONE Models & ONE Intelligence
+  // MARCO-POLIT Models & MARCO-POLIT Intelligence
   // =========================================================================
   app.get('/api/v1/models/catalogue', requireAuth, (_req, res) => {
     res.json({ catalogue: SUPPORTED_MODEL_CATALOGUE });
@@ -385,7 +391,7 @@ export function registerPlatformRoutes(
 
         const enrichedSystem = [
           systemInstruction ||
-            'You are ONE Intelligence, the workspace execution planner for ONE.',
+            'You are MARCO-POLIT Intelligence, the workspace execution planner for MARCO-POLIT.',
           `Active workspace: ${ctx.workspaceName} (${ctx.workspaceType}).`,
           authorizedTools.length > 0
             ? `Enabled workspace tools: ${authorizedTools.join(', ')}. Never ask for or output secret keys.`
@@ -481,7 +487,7 @@ export function registerPlatformRoutes(
   );
 
   // =========================================================================
-  // ONE Marketplace, ONE Connect, Workspace Docs & ONE Tools + Approvals
+  // MARCO-POLIT Marketplace, MARCO-POLIT Connect, Workspace Docs & MARCO-POLIT Tools + Approvals
   // =========================================================================
   app.get(
     '/api/v1/workspaces/:workspaceId/marketplace',
@@ -513,8 +519,13 @@ export function registerPlatformRoutes(
 
       const items = CONNECTOR_MARKETPLACE.map((item) => {
         const state = byKey.get(item.connectorKey);
+        const killSwitchDisabled =
+          item.supportTier === 'official' || item.supportTier === 'oauth_configurable'
+            ? !isFeatureEnabled(db, `connector.${item.connectorKey}.enabled`, ctx.workspaceId)
+            : false;
         return {
           ...item,
+          killSwitchDisabled,
           connectionStatus: state?.status ?? 'disconnected',
           credentialId: state?.credentialId ?? null,
           credentialHint: state?.credentialHint ?? null,
@@ -573,7 +584,7 @@ export function registerPlatformRoutes(
 
       const def = CONNECTOR_MARKETPLACE.find((c) => c.connectorKey === connectorKey);
       if (!def) {
-        res.status(404).json({ error: 'Unknown connector key in ONE Marketplace.' });
+        res.status(404).json({ error: 'Unknown connector key in MARCO-POLIT Marketplace.' });
         return;
       }
       if (def.supportTier === 'unavailable') {
@@ -585,6 +596,13 @@ export function registerPlatformRoutes(
       if (def.supportTier === 'community' || def.supportTier === 'experimental') {
         res.status(400).json({
           error: `${def.name} is a ${def.supportTier} specification; register its endpoint explicitly inside Custom Connector Studio.`,
+        });
+        return;
+      }
+      if (!isFeatureEnabled(db, `connector.${def.connectorKey}.enabled`, ctx.workspaceId)) {
+        res.status(503).json({
+          error: `${def.name} is currently disabled by platform safety controls.`,
+          code: 'CONNECTOR_DISABLED',
         });
         return;
       }
@@ -730,7 +748,7 @@ export function registerPlatformRoutes(
     }
   );
 
-  // Workspace Docs (ONE Workspace Knowledge)
+  // Workspace Docs (MARCO-POLIT Workspace Knowledge)
   app.get(
     '/api/v1/workspaces/:workspaceId/docs',
     requireAuth,
@@ -1108,7 +1126,7 @@ export function registerPlatformRoutes(
     }
   );
 
-  // ONE Studio (Custom Connectors)
+  // MARCO-POLIT Studio (Custom Connectors)
   app.get(
     '/api/v1/workspaces/:workspaceId/custom-tools',
     requireAuth,
@@ -1145,6 +1163,13 @@ export function registerPlatformRoutes(
           String(req.params.workspaceId || ''),
           'integrations:manage'
         );
+
+        if (!isFeatureEnabled(db, 'feature.custom_studio.enabled', ctx.workspaceId)) {
+          throw new FeatureDisabledError(
+            'Custom Connector Studio is temporarily disabled by platform feature controls.',
+            'STUDIO_DISABLED'
+          );
+        }
 
         const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
         const description =
@@ -1276,7 +1301,7 @@ export function registerPlatformRoutes(
   );
 
   // =========================================================================
-  // ONE Flow (Workflows & Idempotent Execution)
+  // MARCO-POLIT Flow (Workflows & Idempotent Execution)
   // =========================================================================
   app.get(
     '/api/v1/workspaces/:workspaceId/workflows',
@@ -1453,6 +1478,12 @@ export function registerPlatformRoutes(
           String(req.params.workspaceId || ''),
           'tools:execute'
         );
+        if (!isFeatureEnabled(db, 'feature.workflows.enabled', ctx.workspaceId)) {
+          throw new FeatureDisabledError(
+            'Workflow execution is temporarily disabled by platform safety controls.',
+            'WORKFLOWS_DISABLED'
+          );
+        }
         const workflowId = String(req.params.workflowId || '');
         const idempotencyKey =
           typeof req.body?.idempotencyKey === 'string' && req.body.idempotencyKey.trim()
@@ -1644,7 +1675,7 @@ export function registerPlatformRoutes(
   );
 
   // =========================================================================
-  // ONE Gateway (MCP Server) & ONE Bridge (Remote MCP Client)
+  // MARCO-POLIT Gateway (MCP Server) & MARCO-POLIT Bridge (Remote MCP Client)
   // =========================================================================
   app.all(
     '/api/v1/mcp/gateway',
@@ -1658,6 +1689,18 @@ export function registerPlatformRoutes(
               code: -32001,
               message:
                 'Authentication required. Provide a scoped Workspace Personal Access Token (Bearer one_pat_...) or authenticated session + x-one-workspace-id.',
+            },
+            id: null,
+          });
+          return;
+        }
+
+        if (!isFeatureEnabled(db, 'feature.mcp_gateway.enabled', auth.workspaceId)) {
+          res.status(503).json({
+            jsonrpc: '2.0',
+            error: {
+              code: -32003,
+              message: 'MCP Gateway is temporarily disabled by platform feature controls.',
             },
             id: null,
           });
@@ -1902,7 +1945,7 @@ export function registerPlatformRoutes(
   );
 
   // =========================================================================
-  // ONE Billing (Subscriptions, Independent Purchases, Seats, Webhooks)
+  // MARCO-POLIT Billing (Subscriptions, Independent Purchases, Seats, Webhooks)
   // =========================================================================
   app.get(
     '/api/v1/workspaces/:workspaceId/billing',
@@ -1914,7 +1957,16 @@ export function registerPlatformRoutes(
         'billing:read'
       );
 
-      const plans = db.prepare(`SELECT * FROM plans ORDER BY monthly_price_cents ASC`).all();
+      const plansRaw = db
+        .prepare(`SELECT * FROM plans ORDER BY monthly_price_cents ASC`)
+        .all() as Array<Record<string, unknown>>;
+      const plans = plansRaw.map((p) => {
+        const code = String(p.code) as keyof typeof PLAN_COMMERCIAL_TERMS;
+        return {
+          ...p,
+          commercialTerms: PLAN_COMMERCIAL_TERMS[code] ?? null,
+        };
+      });
       const subscription = db
         .prepare(
           `SELECT s.id, s.workspace_id AS workspaceId, s.plan_code AS planCode,
@@ -1974,6 +2026,7 @@ export function registerPlatformRoutes(
 
       res.json({
         plans,
+        liveBillingEnabled: isFeatureEnabled(db, 'feature.live_billing.enabled', ctx.workspaceId),
         subscription,
         billingAccount,
         seats,
@@ -2114,7 +2167,7 @@ export function registerPlatformRoutes(
   }
 
   // =========================================================================
-  // ONE API (Scoped Personal Access Tokens), ONE Monitor, ONE Admin
+  // MARCO-POLIT API (Scoped Personal Access Tokens), MARCO-POLIT Monitor, MARCO-POLIT Admin
   // =========================================================================
   app.get(
     '/api/v1/workspaces/:workspaceId/api-keys',
@@ -2364,6 +2417,129 @@ export function registerPlatformRoutes(
           allowCustomEgress,
           retentionDays,
           updatedAt: now,
+        },
+      });
+    }
+  );
+
+  // Server-evaluated platform feature flags visibility (read-only to workspace tenants)
+  app.get(
+    '/api/v1/workspaces/:workspaceId/feature-flags',
+    requireAuth,
+    (req: PlatformAuthenticatedRequest, res: Response) => {
+      const ctx = enforceWorkspaceTenant(
+        req,
+        String(req.params.workspaceId || ''),
+        'monitor:read'
+      );
+      res.json({ flags: listFeatureFlagsForWorkspace(db, ctx.workspaceId) });
+    }
+  );
+
+  // Structured support & user feedback with secret-leak guard and consent tracking
+  const VALID_FEEDBACK_CATEGORIES = new Set([
+    'bug',
+    'feature',
+    'integration',
+    'billing',
+    'performance',
+    'security',
+    'ux',
+  ]);
+
+  app.get(
+    '/api/v1/workspaces/:workspaceId/feedback',
+    requireAuth,
+    (req: PlatformAuthenticatedRequest, res: Response) => {
+      const ctx = enforceWorkspaceTenant(
+        req,
+        String(req.params.workspaceId || ''),
+        'workspace:read'
+      );
+      const items = db
+        .prepare(
+          `SELECT id, workspace_id AS workspaceId, category, subject, message,
+                  consent_to_contact AS consentToContact, status, created_at AS createdAt
+           FROM support_feedback
+           WHERE workspace_id = ? AND user_id = ?
+           ORDER BY created_at DESC LIMIT 30`
+        )
+        .all(ctx.workspaceId, ctx.userId) as Array<Record<string, unknown>>;
+
+      res.json({
+        feedback: items.map((i) => ({
+          ...i,
+          consentToContact: Boolean(i.consentToContact),
+        })),
+      });
+    }
+  );
+
+  app.post(
+    '/api/v1/workspaces/:workspaceId/feedback',
+    requireAuth,
+    (req: PlatformAuthenticatedRequest, res: Response) => {
+      const ctx = enforceWorkspaceTenant(
+        req,
+        String(req.params.workspaceId || ''),
+        'workspace:read'
+      );
+      const category = typeof req.body?.category === 'string' ? req.body.category.trim() : '';
+      const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+      const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+      const consentToContact = Boolean(req.body?.consentToContact);
+
+      if (!VALID_FEEDBACK_CATEGORIES.has(category)) {
+        res.status(400).json({ error: 'Invalid feedback category.' });
+        return;
+      }
+      if (subject.length < 3 || subject.length > 120) {
+        res.status(400).json({ error: 'Subject must be 3–120 characters.' });
+        return;
+      }
+      if (message.length < 10 || message.length > 2000) {
+        res.status(400).json({ error: 'Message must be 10–2000 characters.' });
+        return;
+      }
+
+      const secretPattern = /(AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|one_pat_[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,})/;
+      if (secretPattern.test(subject) || secretPattern.test(message)) {
+        res.status(400).json({
+          error:
+            'Never include API keys, passwords, or Bearer tokens in support or feedback requests. Store credentials only in MARCO-POLIT Vault.',
+          code: 'SECRET_IN_SUPPORT_TICKET_BLOCKED',
+        });
+        return;
+      }
+
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT INTO support_feedback (id, workspace_id, user_id, category, subject, message, consent_to_contact, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+      ).run(id, ctx.workspaceId, ctx.userId, category, subject, message, consentToContact ? 1 : 0, now);
+
+      recordAuditEvent(db, {
+        workspaceId: ctx.workspaceId,
+        actorUserId: ctx.userId,
+        correlationId: req.correlationId ?? crypto.randomUUID(),
+        action: 'support.feedback_submitted',
+        resourceType: 'support_feedback',
+        resourceId: id,
+        outcome: 'success',
+        metadata: { category, consentToContact },
+      });
+
+      res.status(201).json({
+        item: {
+          id,
+          workspaceId: ctx.workspaceId,
+          category,
+          subject,
+          message,
+          consentToContact,
+          status: 'open',
+          createdAt: now,
         },
       });
     }

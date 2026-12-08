@@ -1,4 +1,4 @@
--- ONE Platform — Production PostgreSQL Schema & RLS Migration (002: Phases 2-6)
+-- MARCO-POLIT Platform — Production PostgreSQL Schema & RLS Migration (002: Phases 2-6)
 -- Extends 001_initial_pg_rls.sql with models, integrations, tools, workflows, MCP, billing, and usage.
 
 CREATE TABLE api_keys (

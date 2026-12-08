@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { seedDefaultFeatureFlags } from './feature-flags';
 import { hasPermission, type Permission, type WorkspaceRole } from './rbac';
 import { scrubAuditMetadata } from './vault';
 
@@ -26,7 +27,7 @@ export class TenantAccessError extends Error {
 }
 
 export function openDatabase(dbPath?: string): DatabaseSync {
-  const resolved = dbPath ?? process.env.ONE_DB_PATH ?? path.resolve(process.cwd(), 'data', 'one.db');
+  const resolved = dbPath ?? process.env.ONE_DB_PATH ?? path.resolve(process.cwd(), 'data', 'marco-polit.db');
   if (resolved !== ':memory:') {
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
   }
@@ -36,6 +37,7 @@ export function openDatabase(dbPath?: string): DatabaseSync {
   db.exec('PRAGMA busy_timeout = 5000;');
   initSchema(db);
   seedDefaultPlans(db);
+  seedDefaultFeatureFlags(db);
   backfillWorkspaceDefaults(db);
   return db;
 }
@@ -50,6 +52,11 @@ function initSchema(db: DatabaseSync): void {
       password_salt TEXT NOT NULL,
       failed_login_attempts INTEGER NOT NULL DEFAULT 0,
       locked_until TEXT,
+      age_confirmed_at TEXT,
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+      suspended_at TEXT,
+      suspended_reason TEXT,
+      is_platform_admin INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -63,6 +70,7 @@ function initSchema(db: DatabaseSync): void {
       ip_address TEXT,
       expires_at TEXT NOT NULL,
       revoked_at TEXT,
+      operator_verified_at TEXT,
       created_at TEXT NOT NULL,
       last_seen_at TEXT NOT NULL
     );
@@ -406,7 +414,88 @@ function initSchema(db: DatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_audit_workspace_created ON audit_logs(workspace_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS platform_feature_flags (
+      flag_key TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      rollout_percent INTEGER NOT NULL DEFAULT 100,
+      allowed_workspaces_json TEXT NOT NULL DEFAULT '[]',
+      description TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS support_feedback (
+      id TEXT PRIMARY KEY,
+      workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      category TEXT NOT NULL CHECK (category IN ('bug', 'feature', 'integration', 'billing', 'performance', 'security', 'ux')),
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      consent_to_contact INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'acknowledged')),
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_support_feedback_ws ON support_feedback(workspace_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS platform_operator_config (
+      id TEXT PRIMARY KEY,
+      passcode_hash TEXT,
+      passcode_salt TEXT,
+      claimed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      claimed_at TEXT,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS traffic_restrictions (
+      id TEXT PRIMARY KEY,
+      target_type TEXT NOT NULL CHECK (target_type IN ('ip', 'prefix')),
+      target_value TEXT NOT NULL UNIQUE,
+      reason TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      expires_at TEXT,
+      created_at TEXT NOT NULL,
+      released_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_traffic_restrictions_active ON traffic_restrictions(active, target_type);
+
+    CREATE TABLE IF NOT EXISTS incident_records (
+      id TEXT PRIMARY KEY,
+      category TEXT NOT NULL,
+      severity TEXT NOT NULL CHECK (severity IN ('sev1_critical', 'sev2_high', 'sev3_medium', 'sev4_low')),
+      title TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('open', 'contained', 'resolved')),
+      summary TEXT NOT NULL,
+      owner_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT
+    );
   `);
+
+  const userCols = db.prepare(`PRAGMA table_info(users)`).all() as Array<{ name: string }>;
+  if (!userCols.some((c) => c.name === 'age_confirmed_at')) {
+    db.exec(`ALTER TABLE users ADD COLUMN age_confirmed_at TEXT;`);
+  }
+  if (!userCols.some((c) => c.name === 'status')) {
+    db.exec(`ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active';`);
+  }
+  if (!userCols.some((c) => c.name === 'suspended_at')) {
+    db.exec(`ALTER TABLE users ADD COLUMN suspended_at TEXT;`);
+  }
+  if (!userCols.some((c) => c.name === 'suspended_reason')) {
+    db.exec(`ALTER TABLE users ADD COLUMN suspended_reason TEXT;`);
+  }
+  if (!userCols.some((c) => c.name === 'is_platform_admin')) {
+    db.exec(`ALTER TABLE users ADD COLUMN is_platform_admin INTEGER NOT NULL DEFAULT 0;`);
+  }
+
+  const sessionCols = db.prepare(`PRAGMA table_info(user_sessions)`).all() as Array<{ name: string }>;
+  if (!sessionCols.some((c) => c.name === 'operator_verified_at')) {
+    db.exec(`ALTER TABLE user_sessions ADD COLUMN operator_verified_at TEXT;`);
+  }
 }
 
 function seedDefaultPlans(db: DatabaseSync): void {
@@ -415,7 +504,7 @@ function seedDefaultPlans(db: DatabaseSync): void {
       id: 'plan_free',
       code: 'free',
       name: 'Free Foundation',
-      audience: 'For individuals evaluating ONE',
+      audience: 'For individuals evaluating MARCO-POLIT',
       plan_type: 'individual',
       monthly_price_cents: 0,
       included_seats: 1,
@@ -618,7 +707,7 @@ export function ensureWorkspaceDefaults(
     `INSERT OR IGNORE INTO connected_apps (
       id, workspace_id, connector_key, display_name, support_tier, auth_mode,
       config_json, status, connected_by_user_id, created_at, updated_at
-    ) VALUES (?, ?, 'one_docs', 'ONE Workspace Knowledge', 'official', 'workspace_builtin', '{}', 'connected', ?, ?, ?)`
+    ) VALUES (?, ?, 'one_docs', 'MARCO-POLIT Workspace Knowledge', 'official', 'workspace_builtin', '{}', 'connected', ?, ?, ?)`
   ).run(crypto.randomUUID(), params.workspaceId, params.ownerUserId, now, now);
 
   const billingId = crypto.randomUUID();

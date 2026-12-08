@@ -151,6 +151,15 @@ export interface MarketplaceItem {
   name: string;
   category: string;
   supportTier: SupportTier;
+  publisher: string;
+  version: string;
+  verificationStatus: string;
+  requiredSubscription: string;
+  permissionsSummary: string;
+  knownLimitations: string;
+  lastReviewedAt: string;
+  supportContact: string;
+  killSwitchDisabled?: boolean;
   authMode: 'workspace_builtin' | 'vault_token' | 'oauth' | 'none';
   description: string;
   tools: Array<{ name: string; description: string; riskLevel: RiskLevel }>;
@@ -282,6 +291,19 @@ export interface McpBridgeItem {
   createdAt: string;
 }
 
+export interface PlanCommercialTerms {
+  currency: 'USD';
+  annualPricing: string;
+  taxesPolicy: string;
+  workspacesLimit: string;
+  aiProvidersPolicy: string;
+  supportLevel: string;
+  teamFeatures: string;
+  enterpriseFeatures: string;
+  overagePolicy: string;
+  cancellationPolicy: string;
+}
+
 export interface PlanRecord {
   id: string;
   code: 'free' | 'plus' | 'team' | 'enterprise';
@@ -294,10 +316,12 @@ export interface PlanRecord {
   max_connected_apps: number;
   max_mcp_sessions: number;
   max_storage_mb: number;
+  commercialTerms?: PlanCommercialTerms | null;
 }
 
 export interface BillingSummaryPayload {
   plans: PlanRecord[];
+  liveBillingEnabled?: boolean;
   subscription: {
     id: string;
     workspaceId: string;
@@ -396,6 +420,39 @@ export interface WorkspacePolicy {
   updatedAt: string;
 }
 
+export interface ServiceStatusPayload {
+  overallStatus: 'alpha_operational' | 'partial_degradation' | 'major_outage';
+  releaseStage: string;
+  checkedAt: string;
+  components: Array<{
+    id: string;
+    name: string;
+    status: 'operational' | 'degraded' | 'sandbox_only' | 'disabled' | 'outage';
+    detail: string;
+  }>;
+  incidents: Array<{ id: string; title: string; status: string; startedAt: string }>;
+}
+
+export interface FeatureFlagItem {
+  flagKey: string;
+  enabled: boolean;
+  rolloutPercent: number;
+  activeForWorkspace: boolean;
+  description: string;
+  updatedAt: string;
+}
+
+export interface SupportFeedbackItem {
+  id: string;
+  workspaceId: string;
+  category: 'bug' | 'feature' | 'integration' | 'billing' | 'performance' | 'security' | 'ux';
+  subject: string;
+  message: string;
+  consentToContact: boolean;
+  status: 'open' | 'acknowledged';
+  createdAt: string;
+}
+
 export type NavSection =
   | 'home'
   | 'workspaces'
@@ -410,4 +467,5 @@ export type NavSection =
   | 'billing'
   | 'developer'
   | 'admin'
+  | 'support'
   | 'account';

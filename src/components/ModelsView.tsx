@@ -152,10 +152,10 @@ export function ModelsView({ activeWorkspace }: ModelsViewProps) {
     <div className="space-y-8">
       <div className="border-b border-slate-200 pb-5">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          AI Models &amp; ONE Intelligence
+          AI Models &amp; MARCO-POLIT Intelligence
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Route cloud AI models for {activeWorkspace.name} using encrypted keys stored in ONE Vault
+          Route cloud AI models for {activeWorkspace.name} using encrypted keys stored in MARCO-POLIT Vault
           or configured server credentials, with per-provider circuit breakers.
         </p>
       </div>
@@ -177,12 +177,12 @@ export function ModelsView({ activeWorkspace }: ModelsViewProps) {
         </div>
       )}
 
-      {/* ONE Intelligence Console */}
+      {/* MARCO-POLIT Intelligence Console */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">ONE Intelligence Console</h2>
+          <h2 className="text-base font-semibold text-slate-900">MARCO-POLIT Intelligence Console</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Executes prompts through ONE Router inside the active tenant boundary. Vault secrets are
+            Executes prompts through MARCO-POLIT Router inside the active tenant boundary. Vault secrets are
             never included in prompts or logs.
           </p>
         </div>
@@ -218,7 +218,7 @@ export function ModelsView({ activeWorkspace }: ModelsViewProps) {
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   disabled={!canRun || running}
-                  placeholder="Ask ONE Intelligence to draft a release checklist or analyze workspace context..."
+                  placeholder="Ask MARCO-POLIT Intelligence to draft a release checklist or analyze workspace context..."
                   className="flex-1 min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-50"
                 />
                 <button
@@ -332,7 +332,7 @@ export function ModelsView({ activeWorkspace }: ModelsViewProps) {
         <section className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="text-base font-semibold text-slate-900">Add Model Profile</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Bind a supported cloud AI provider to an encrypted credential in ONE Vault.
+            Bind a supported cloud AI provider to an encrypted credential in MARCO-POLIT Vault.
           </p>
 
           <form onSubmit={handleCreateConfig} className="mt-4 space-y-3">

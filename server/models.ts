@@ -113,14 +113,14 @@ export const SUPPORTED_MODEL_CATALOGUE: Array<{
     label: 'OpenAI',
     models: ['gpt-4.1-mini', 'gpt-4.1', 'o4-mini'],
     requiresUserKey: true,
-    notes: 'Requires an active OpenAI API key encrypted inside ONE Vault.',
+    notes: 'Requires an active OpenAI API key encrypted inside MARCO-POLIT Vault.',
   },
   {
     provider: 'anthropic',
     label: 'Anthropic Claude',
     models: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-latest'],
     requiresUserKey: true,
-    notes: 'Requires an active Anthropic API key encrypted inside ONE Vault.',
+    notes: 'Requires an active Anthropic API key encrypted inside MARCO-POLIT Vault.',
   },
   {
     provider: 'custom_openai',
@@ -210,7 +210,7 @@ export async function runModelCompletion(
 
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
       throw new Error(
-        `No active API key is available for '${params.provider}'. Attach a credential from ONE Vault or configure GEMINI_API_KEY.`
+        `No active API key is available for '${params.provider}'. Attach a credential from MARCO-POLIT Vault or configure GEMINI_API_KEY.`
       );
     }
 
@@ -228,7 +228,7 @@ export async function runModelCompletion(
           config: {
             systemInstruction:
               params.systemInstruction ||
-              'You are ONE Intelligence. Never ask for or output secrets, and note that any tool actions must be approved by the backend.',
+              'You are MARCO-POLIT Intelligence. Never ask for or output secrets, and note that any tool actions must be approved by the backend.',
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           },
         });
@@ -256,6 +256,7 @@ export async function runModelCompletion(
               { role: 'user', content: params.prompt },
             ],
           }),
+          redirect: 'error',
           signal: AbortSignal.timeout(20_000),
         });
 
@@ -282,6 +283,7 @@ export async function runModelCompletion(
             ...(params.systemInstruction ? { system: params.systemInstruction } : {}),
             messages: [{ role: 'user', content: params.prompt }],
           }),
+          redirect: 'error',
           signal: AbortSignal.timeout(20_000),
         });
         if (!res.ok) {

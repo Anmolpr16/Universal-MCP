@@ -110,7 +110,7 @@ export function ConnectorsView({ activeWorkspace }: ConnectorsViewProps) {
       });
       setDocTitle('');
       setDocContent('');
-      setFeedback('Saved document to tenant-isolated ONE Workspace Knowledge.');
+      setFeedback('Saved document to tenant-isolated MARCO-POLIT Workspace Knowledge.');
       await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to save workspace document.');
@@ -190,22 +190,26 @@ export function ConnectorsView({ activeWorkspace }: ConnectorsViewProps) {
 
       {loading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading ONE Marketplace connectors...
+          Loading MARCO-POLIT Marketplace connectors...
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {visibleItems.map((item) => {
             const tierMeta = TIER_LABELS[item.supportTier];
             const isConnected = item.connectionStatus === 'connected';
+            const killDisabled = Boolean(item.killSwitchDisabled);
             const canConnectDirectly =
-              item.supportTier === 'official' || item.supportTier === 'oauth_configurable';
+              !killDisabled &&
+              (item.supportTier === 'official' || item.supportTier === 'oauth_configurable');
+            const readCount = item.tools.filter((t) => t.riskLevel === 'read_only').length;
+            const writeCount = item.tools.filter((t) => t.riskLevel === 'consequential').length;
 
             return (
               <article
                 key={item.connectorKey}
                 className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 space-y-4"
               >
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-base font-semibold text-slate-900">{item.name}</h2>
@@ -214,16 +218,51 @@ export function ConnectorsView({ activeWorkspace }: ConnectorsViewProps) {
                         <span aria-hidden="true"> · </span>
                         <span className={`font-medium ${tierMeta.cls}`}>{tierMeta.label}</span>
                         <span aria-hidden="true"> · </span>
-                        <span className={isConnected ? 'font-medium text-emerald-700' : 'text-slate-500'}>
-                          {isConnected ? 'Connected' : 'Disconnected'}
+                        <span
+                          className={
+                            killDisabled
+                              ? 'font-medium text-red-700'
+                              : isConnected
+                              ? 'font-medium text-emerald-700'
+                              : 'text-slate-500'
+                          }
+                        >
+                          {killDisabled
+                            ? 'Disabled by Safety Control'
+                            : isConnected
+                            ? 'Connected'
+                            : 'Disconnected'}
                         </span>
                       </p>
                     </div>
+                    <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                      v{item.version}
+                    </span>
                   </div>
                   <p className="text-sm text-slate-600">{item.description}</p>
+                  <dl className="grid gap-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Publisher / Review</dt>
+                      <dd className="text-right font-medium text-slate-800">
+                        {item.publisher} ({item.verificationStatus} · {item.lastReviewedAt})
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Plan / Permissions</dt>
+                      <dd className="text-right text-slate-800">
+                        {item.requiredSubscription} · {readCount} read / {writeCount} write tool(s)
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Scope &amp; Limitations</dt>
+                      <dd className="mt-0.5 text-slate-700">
+                        {item.permissionsSummary} {item.knownLimitations}
+                      </dd>
+                    </div>
+                  </dl>
                   {item.tools.length > 0 && (
                     <p className="font-mono text-xs text-slate-500">
-                      Tools: {item.tools.map((t) => t.name).join(', ')}
+                      Tools: {item.tools.map((t) => `${t.name} (${t.riskLevel === 'consequential' ? 'write/approval' : 'read'})`).join(', ')}
                     </p>
                   )}
                 </div>
@@ -282,11 +321,11 @@ export function ConnectorsView({ activeWorkspace }: ConnectorsViewProps) {
         </div>
       )}
 
-      {/* Built-in ONE Workspace Knowledge (Docs) */}
+      {/* Built-in MARCO-POLIT Workspace Knowledge (Docs) */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            ONE Workspace Knowledge Documents
+            MARCO-POLIT Workspace Knowledge Documents
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             Documents stored here are strictly isolated to {activeWorkspace.name} and exposed via

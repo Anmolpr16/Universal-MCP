@@ -102,7 +102,7 @@ export function DeveloperMonitorView({ activeWorkspace }: DeveloperMonitorViewPr
           Developer API, Tokens &amp; Monitor
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Issue workspace-scoped Personal Access Tokens for ONE API and MCP Gateway, inspect
+          Issue workspace-scoped Personal Access Tokens for MARCO-POLIT API and MCP Gateway, inspect
           real-time latency percentiles, and monitor provider circuit breakers.
         </p>
       </div>
@@ -119,7 +119,7 @@ export function DeveloperMonitorView({ activeWorkspace }: DeveloperMonitorViewPr
             Copy Personal Access Token Now (Shown Once Only)
           </p>
           <p className="text-xs text-emerald-800">
-            ONE stores only the SHA-256 hash. This token is scoped exclusively to{' '}
+            MARCO-POLIT stores only the SHA-256 hash. This token is scoped exclusively to{' '}
             <strong>{activeWorkspace.name}</strong>.
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -138,11 +138,11 @@ export function DeveloperMonitorView({ activeWorkspace }: DeveloperMonitorViewPr
         </div>
       )}
 
-      {/* ONE Monitor Telemetry */}
+      {/* MARCO-POLIT Monitor Telemetry */}
       {monitor && (
         <section className="space-y-4">
           <h2 className="text-base font-semibold text-slate-900">
-            ONE Monitor: Live Server &amp; Workspace Telemetry
+            MARCO-POLIT Monitor: Live Server &amp; Workspace Telemetry
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -295,7 +295,7 @@ export function DeveloperMonitorView({ activeWorkspace }: DeveloperMonitorViewPr
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">
-              ONE API Endpoints (/api/v1)
+              MARCO-POLIT API Endpoints (/api/v1)
             </h2>
             <a
               href="/api/v1/openapi.json"

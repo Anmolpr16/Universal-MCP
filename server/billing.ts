@@ -46,6 +46,73 @@ export class BillingError extends Error {
   }
 }
 
+export interface PlanCommercialTerms {
+  currency: 'USD';
+  annualPricing: string;
+  taxesPolicy: string;
+  workspacesLimit: string;
+  aiProvidersPolicy: string;
+  supportLevel: string;
+  teamFeatures: string;
+  enterpriseFeatures: string;
+  overagePolicy: string;
+  cancellationPolicy: string;
+}
+
+export const PLAN_COMMERCIAL_TERMS: Record<
+  'free' | 'plus' | 'team' | 'enterprise',
+  PlanCommercialTerms
+> = {
+  free: {
+    currency: 'USD',
+    annualPricing: 'N/A ($0/mo)',
+    taxesPolicy: 'No charges on Free tier.',
+    workspacesLimit: '1 Personal workspace (no multi-seat Org billing)',
+    aiProvidersPolicy: 'BYO API key (Gemini/OpenAI/Anthropic/HTTPS); 250 tool runs/mo',
+    supportLevel: 'Self-service Help Centre (no SLA)',
+    teamFeatures: 'Not included',
+    enterpriseFeatures: 'Not included',
+    overagePolicy: 'Hard stop at 250 tool executions/month; no automatic charges.',
+    cancellationPolicy: 'Delete or export data anytime in Account Settings.',
+  },
+  plus: {
+    currency: 'USD',
+    annualPricing: 'Not yet enabled pre-GA',
+    taxesPolicy: 'Applicable GST/VAT added at live checkout.',
+    workspacesLimit: 'Personal + created Org trial (1 paid seat included)',
+    aiProvidersPolicy: 'BYO API key; up to 4 configured AI providers per workspace',
+    supportLevel: 'Email support (business hours once GA)',
+    teamFeatures: 'Single-seat individual usage',
+    enterpriseFeatures: 'Not included',
+    overagePolicy: 'Hard stop at 5,000 tool runs/month; no hidden overages.',
+    cancellationPolicy: 'Cancel anytime before renewal; 7-day failed-payment grace period.',
+  },
+  team: {
+    currency: 'USD',
+    annualPricing: 'Not yet enabled pre-GA',
+    taxesPolicy: 'Applicable GST/VAT added at live checkout.',
+    workspacesLimit: 'Organization workspace (5 included seats)',
+    aiProvidersPolicy: 'BYO API key; shared Org Vault credentials + approval gates',
+    supportLevel: 'Priority email support (once GA)',
+    teamFeatures: '7-role RBAC, seat allocation, shared workflows & approvals',
+    enterpriseFeatures: 'Audit retention 7–3,650 days (no SAML SSO yet)',
+    overagePolicy: '$15/mo per extra seat; hard stop at 25,000 tool runs/month.',
+    cancellationPolicy: 'Cancel anytime before renewal; 7-day failed-payment grace period.',
+  },
+  enterprise: {
+    currency: 'USD',
+    annualPricing: 'Custom annual contract (GA only)',
+    taxesPolicy: 'Applicable GST/VAT/withholding handled via invoice.',
+    workspacesLimit: 'Multi-team Organization workspaces (25 included seats)',
+    aiProvidersPolicy: 'BYO API key + custom HTTPS model gateways',
+    supportLevel: 'Dedicated escalation contact & DPA (GA only)',
+    teamFeatures: 'Full RBAC, write approvals, scoped PATs & MCP governance',
+    enterpriseFeatures: 'Custom DPA, higher quotas (250k runs/mo cap; never unlimited)',
+    overagePolicy: '$15/mo per extra seat; hard cap at 250,000 runs/mo unless contracted.',
+    cancellationPolicy: 'Contract terms or 30-day notice; exportable audit & workspace JSON.',
+  },
+};
+
 export function createCheckoutSession(
   db: DatabaseSync,
   params: {

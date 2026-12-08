@@ -25,12 +25,13 @@ async function main() {
     for (let i = 0; i < 2; i++) {
       const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ONE-Web' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'MARCO-POLIT-Web' },
         body: JSON.stringify({
           email: `bench-${i}@one.test`,
           displayName: `Bench Tenant ${i}`,
           password: 'BenchPassword#2026',
           useCase: 'developer',
+          confirmAdultAge: true,
         }),
       });
       const cookie = (regRes.headers.get('set-cookie') ?? '').split(';')[0];
@@ -41,7 +42,7 @@ async function main() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'ONE-Web',
+          'X-Requested-With': 'MARCO-POLIT-Web',
           Cookie: cookie,
         },
         body: JSON.stringify({ name: 'Bench PAT', scopes: ['mcp:use', 'tools:execute'] }),

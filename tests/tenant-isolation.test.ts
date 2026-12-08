@@ -45,7 +45,7 @@ async function apiCall(
 ) {
   const headers: Record<string, string> = {};
   if (!opts.omitCsrfHeader) {
-    headers['X-Requested-With'] = 'ONE-Web';
+    headers['X-Requested-With'] = 'MARCO-POLIT-Web';
   }
   if (opts.agent?.cookie) {
     headers['Cookie'] = opts.agent.cookie;
@@ -83,6 +83,7 @@ test('Two-tenant isolation, personal vs shared secret boundaries, CSRF, and sess
         displayName: 'Alice TenantA',
         password: 'TenantAPass#2026',
         useCase: 'developer',
+        confirmAdultAge: true,
       },
     });
     assert.equal(regA.status, 201);
@@ -96,6 +97,7 @@ test('Two-tenant isolation, personal vs shared secret boundaries, CSRF, and sess
         displayName: 'Bob TenantB',
         password: 'TenantBPass#2026',
         useCase: 'designer',
+        confirmAdultAge: true,
       },
     });
     assert.equal(regB.status, 201);
@@ -218,6 +220,7 @@ test('Two-tenant isolation, personal vs shared secret boundaries, CSRF, and sess
         displayName: 'Charlie Member',
         password: 'CharliePass#2026',
         useCase: 'developer',
+        confirmAdultAge: true,
       },
     });
     assert.equal(regC.status, 201);
@@ -325,6 +328,33 @@ test('Two-tenant isolation, personal vs shared secret boundaries, CSRF, and sess
       agent: agentA,
     });
     assert.equal(useNewSession.status, 200);
+
+    // 10. Data Rights: Correction (PATCH /account), Export (personal docs + audit), Deletion (DELETE /account)
+    const updateProfile = await apiCall(baseUrl, '/api/v1/account', {
+      method: 'PATCH',
+      agent: agentC,
+      body: { displayName: 'Charlie Corrected' },
+    });
+    assert.equal(updateProfile.status, 200);
+    assert.equal(updateProfile.json.user.displayName, 'Charlie Corrected');
+
+    const charlieExport = await apiCall(baseUrl, '/api/v1/account/export', { agent: agentC });
+    assert.equal(charlieExport.status, 200);
+    assert.equal(charlieExport.json.user.displayName, 'Charlie Corrected');
+    assert.ok(Array.isArray(charlieExport.json.personalDocuments));
+    assert.ok(Array.isArray(charlieExport.json.recentAuditEvents));
+    assert.ok(!charlieExport.text.includes(secretAPlain));
+
+    const deleteCharlie = await apiCall(baseUrl, '/api/v1/account', {
+      method: 'DELETE',
+      agent: agentC,
+      body: { password: 'CharliePass#2026' },
+    });
+    assert.equal(deleteCharlie.status, 200);
+    assert.equal(deleteCharlie.json.deleted, true);
+
+    const charlieAfterDelete = await apiCall(baseUrl, '/api/v1/auth/me', { agent: agentC });
+    assert.equal(charlieAfterDelete.status, 401);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();

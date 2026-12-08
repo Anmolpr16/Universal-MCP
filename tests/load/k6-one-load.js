@@ -2,10 +2,10 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 /**
- * ONE Platform Staged Load & Capacity Verification Script (Grafana k6)
+ * MARCO-POLIT Platform Staged Load & Capacity Verification Script (Grafana k6)
  *
  * NOTE: Executing the 10,000 - 100,000 VU profiles requires a distributed k6 runner
- * and multi-node PostgreSQL + Redis + horizontally scaled stateless ONE API cluster.
+ * and multi-node PostgreSQL + Redis + horizontally scaled stateless MARCO-POLIT API cluster.
  * Usage example (smoke):
  *   k6 run -e BASE_URL=https://staging.one.example -e PROFILE=smoke tests/load/k6-one-load.js
  */

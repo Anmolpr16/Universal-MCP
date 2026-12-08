@@ -41,6 +41,7 @@ export function HomeDashboard({
   const [tools, setTools] = useState<ToolDescriptor[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<ToolApprovalItem[]>([]);
   const [toolSearch, setToolSearch] = useState('');
+  const [showOnboarding, setShowOnboarding] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -95,6 +96,49 @@ export function HomeDashboard({
           <span>Role: {ROLE_DISPLAY[activeWorkspace.role] ?? activeWorkspace.role}</span>
         </div>
       </div>
+
+      {showOnboarding && (
+        <section
+          aria-label="Getting started and safety checklist"
+          className="rounded-xl border border-slate-200 bg-white p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Getting Started with MARCO-POLIT (Least-Privilege Setup)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Broad write permissions are never pre-enabled—every connector and key stays under
+                your workspace control.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('support')}
+                className="text-xs font-medium text-blue-600 hover:underline"
+              >
+                Open Help &amp; Status
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOnboarding(false)}
+                className="rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <ol className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2 lg:grid-cols-3 list-decimal list-inside">
+            <li>Store your AI or app API keys inside <strong>Credential Vault</strong> (AES-256-GCM encrypted).</li>
+            <li>Connect only supported apps in <strong>Connected Apps</strong>; inspect trust tiers first.</li>
+            <li>Keep write approvals enabled in <strong>Tool Catalogue</strong> &amp; <strong>Organization Admin</strong>.</li>
+            <li>Issue scoped PATs in <strong>Developer &amp; Monitor</strong> for external MCP clients.</li>
+            <li>Review every action in <strong>Activity &amp; Audit</strong> and revoke keys or sessions anytime.</li>
+            <li>Track monthly tool limits and sandbox billing terms under <strong>Usage &amp; Billing</strong>.</li>
+          </ol>
+        </section>
+      )}
 
       {pendingApprovals.length > 0 && (
         <section
@@ -230,13 +274,13 @@ export function HomeDashboard({
             {
               id: 'workflows' as NavSection,
               icon: GitBranch,
-              title: 'Workflows (ONE Flow)',
+              title: 'Workflows (MARCO-POLIT Flow)',
               desc: 'Orchestrate idempotent multi-step tool and AI pipelines.',
             },
             {
               id: 'vault' as NavSection,
               icon: KeyRound,
-              title: 'ONE Vault',
+              title: 'MARCO-POLIT Vault',
               desc: 'Envelope-encrypt, rotate, and shred personal or shared workspace credentials.',
             },
             {

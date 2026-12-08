@@ -10,6 +10,7 @@ import {
   Home,
   KeyRound,
   Layers,
+  LifeBuoy,
   LogOut,
   Menu,
   Network,
@@ -27,6 +28,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { BillingView } from './components/BillingView';
 import { ConnectorsView } from './components/ConnectorsView';
 import { DeveloperMonitorView } from './components/DeveloperMonitorView';
+import { HelpSupportView } from './components/HelpSupportView';
 import { HomeDashboard } from './components/HomeDashboard';
 import { McpView } from './components/McpView';
 import { ModelsView } from './components/ModelsView';
@@ -51,6 +53,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Home }> = [
   { id: 'billing', label: 'Usage & Billing', icon: CreditCard },
   { id: 'developer', label: 'Developer & Monitor', icon: Activity },
   { id: 'admin', label: 'Organization Admin', icon: Building2 },
+  { id: 'support', label: 'Help, Support & Status', icon: LifeBuoy },
   { id: 'account', label: 'Account Settings', icon: Settings },
 ];
 
@@ -139,7 +142,7 @@ export default function App() {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 shrink-0">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-            ONE
+            MARCO-POLIT
           </span>
           <button
             type="button"
@@ -333,9 +336,12 @@ export default function App() {
 
           {section === 'admin' && <AdminView activeWorkspace={activeWorkspace} />}
 
+          {section === 'support' && <HelpSupportView activeWorkspace={activeWorkspace} />}
+
           {section === 'account' && (
             <AccountView
               user={user}
+              onProfileUpdated={(updatedUser) => setUser(updatedUser)}
               onAccountDeleted={() => {
                 setUser(null);
                 setWorkspaces([]);

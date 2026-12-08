@@ -3,6 +3,7 @@ import type {
   AuditLogEntry,
   BillingSummaryPayload,
   CustomToolItem,
+  FeatureFlagItem,
   MarketplaceItem,
   McpBridgeItem,
   McpSessionItem,
@@ -12,7 +13,9 @@ import type {
   MonitorSnapshotPayload,
   RiskLevel,
   RoleDefinition,
+  ServiceStatusPayload,
   SessionInfo,
+  SupportFeedbackItem,
   ToolApprovalItem,
   ToolDescriptor,
   ToolExecutionItem,
@@ -44,7 +47,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set('X-Requested-With', 'ONE-Web');
+  headers.set('X-Requested-With', 'MARCO-POLIT-Web');
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -91,6 +94,7 @@ export const api = {
     displayName: string;
     password: string;
     useCase: WorkspaceUseCase;
+    confirmAdultAge: boolean;
   }) =>
     request<AuthSessionPayload>('/api/v1/auth/register', {
       method: 'POST',
@@ -232,6 +236,12 @@ export const api = {
       `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/audit${qs ? `?${qs}` : ''}`
     );
   },
+
+  updateAccountProfile: (displayName: string) =>
+    request<{ user: UserProfile }>('/api/v1/account', {
+      method: 'PATCH',
+      body: JSON.stringify({ displayName }),
+    }),
 
   exportAccountData: () => request<Record<string, unknown>>('/api/v1/account/export'),
 
@@ -553,5 +563,73 @@ export const api = {
     request<{ policy: WorkspacePolicy }>(
       `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/admin/policy`,
       { method: 'PATCH', body: JSON.stringify(body) }
+    ),
+
+  getServiceStatus: () => request<ServiceStatusPayload>('/api/v1/status'),
+
+  getFeatureFlags: (workspaceId: string) =>
+    request<{ flags: FeatureFlagItem[] }>(
+      `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/feature-flags`
+    ),
+
+  getFeedback: (workspaceId: string) =>
+    request<{ feedback: SupportFeedbackItem[] }>(
+      `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/feedback`
+    ),
+
+  submitFeedback: (
+    workspaceId: string,
+    body: {
+      category: SupportFeedbackItem['category'];
+      subject: string;
+      message: string;
+      consentToContact: boolean;
+    }
+  ) =>
+    request<{ item: SupportFeedbackItem }>(
+      `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/feedback`,
+      { method: 'POST', body: JSON.stringify(body) }
+    ),
+
+  getOperatorStatus: () =>
+    request<{
+      configuredMode: 'env' | 'claimed' | 'unclaimed';
+      isPlatformAdmin: boolean;
+      isOperatorSession: boolean;
+      requiresEmailAllowlist: boolean;
+    }>('/api/v1/operator/status'),
+
+  bootstrapOperator: (passcode: string) =>
+    request<{
+      configuredMode: 'env' | 'claimed' | 'unclaimed';
+      isPlatformAdmin: boolean;
+      isOperatorSession: boolean;
+      requiresEmailAllowlist: boolean;
+    }>('/api/v1/operator/bootstrap', { method: 'POST', body: JSON.stringify({ passcode }) }),
+
+  verifyOperator: (passcode: string) =>
+    request<{
+      configuredMode: 'env' | 'claimed' | 'unclaimed';
+      isPlatformAdmin: boolean;
+      isOperatorSession: boolean;
+      requiresEmailAllowlist: boolean;
+    }>('/api/v1/operator/verify', { method: 'POST', body: JSON.stringify({ passcode }) }),
+
+  toggleOperatorFlag: (flagKey: string, enabled: boolean, reason: string) =>
+    request<{ flagKey: string; enabled: boolean }>(
+      '/api/v1/operator/emergency/toggle-flag',
+      { method: 'POST', body: JSON.stringify({ flagKey, enabled, reason }) }
+    ),
+
+  suspendAccount: (targetUserId: string, reason: string) =>
+    request<{ suspended: boolean; userId: string }>(
+      '/api/v1/operator/emergency/suspend-user',
+      { method: 'POST', body: JSON.stringify({ targetUserId, reason }) }
+    ),
+
+  addTrafficRestriction: (targetType: 'ip' | 'prefix', targetValue: string, reason: string) =>
+    request<{ rule: Record<string, unknown> }>(
+      '/api/v1/operator/emergency/traffic-restrict',
+      { method: 'POST', body: JSON.stringify({ targetType, targetValue, reason }) }
     ),
 };

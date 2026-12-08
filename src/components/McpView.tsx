@@ -107,7 +107,7 @@ export function McpView({ activeWorkspace }: McpViewProps) {
           MCP Connections (Gateway &amp; Bridge)
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Expose authorized tools for {activeWorkspace.name} via the Streamable HTTP ONE Gateway, or
+          Expose authorized tools for {activeWorkspace.name} via the Streamable HTTP MARCO-POLIT Gateway, or
           bridge compatible external HTTPS MCP servers.
         </p>
       </div>
@@ -123,10 +123,10 @@ export function McpView({ activeWorkspace }: McpViewProps) {
         </div>
       )}
 
-      {/* ONE Gateway Details */}
+      {/* MARCO-POLIT Gateway Details */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">ONE Gateway (Remote MCP Server)</h2>
+          <h2 className="text-base font-semibold text-slate-900">MARCO-POLIT Gateway (Remote MCP Server)</h2>
           <p className="mt-1 text-xs text-slate-500">
             External AI clients authenticate using a workspace-scoped Personal Access Token created
             in Developer Settings. Consequential writes return a pending approval requirement instead
@@ -200,11 +200,11 @@ export function McpView({ activeWorkspace }: McpViewProps) {
           )}
         </section>
 
-        {/* ONE Bridge (External MCP Client) */}
+        {/* MARCO-POLIT Bridge (External MCP Client) */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              ONE Bridge (Connect External MCP Server)
+              MARCO-POLIT Bridge (Connect External MCP Server)
             </h2>
             <p className="mt-1 text-xs text-slate-500">
               Discovers tools from compatible HTTPS remote MCP endpoints with SSRF egress validation.

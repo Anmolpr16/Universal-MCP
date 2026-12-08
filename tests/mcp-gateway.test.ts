@@ -32,7 +32,7 @@ async function callApi(
   path: string,
   opts: { method?: string; cookie?: string; body?: unknown } = {}
 ) {
-  const headers: Record<string, string> = { 'X-Requested-With': 'ONE-Web' };
+  const headers: Record<string, string> = { 'X-Requested-With': 'MARCO-POLIT-Web' };
   if (opts.cookie) headers.Cookie = opts.cookie;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${baseUrl}${path}`, {
@@ -55,6 +55,7 @@ test('MCP Gateway enforces tenant isolation, session hijacking protection, appro
         displayName: 'MCP Alice',
         password: 'McpPassword#2026',
         useCase: 'developer',
+        confirmAdultAge: true,
       },
     });
     const cookieA = regA.cookie;
@@ -67,6 +68,7 @@ test('MCP Gateway enforces tenant isolation, session hijacking protection, appro
         displayName: 'MCP Bob',
         password: 'McpPassword#2026',
         useCase: 'designer',
+        confirmAdultAge: true,
       },
     });
     const cookieB = regB.cookie;

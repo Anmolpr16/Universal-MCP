@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { defaultKms, type KmsProvider } from './kms';
 
 export interface VaultContext {
   workspaceId: string;
@@ -20,7 +21,7 @@ export interface EncryptedEnvelope {
 let volatileDevMasterKey: Buffer | null = null;
 
 function resolveMasterKey(overrideHex?: string): Buffer {
-  const source = overrideHex ?? process.env.ONE_VAULT_MASTER_KEY;
+  const source = overrideHex ?? process.env.ONE_VAULT_MASTER_KEY ?? process.env.KMS_MASTER_KEY;
   if (source && source.trim().length > 0) {
     const clean = source.trim();
     if (/^[0-9a-fA-F]{64}$/.test(clean)) {
@@ -29,7 +30,7 @@ function resolveMasterKey(overrideHex?: string): Buffer {
     return crypto.createHash('sha256').update(clean, 'utf8').digest();
   }
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('ONE_VAULT_MASTER_KEY is required in production');
+    throw new Error('ONE_VAULT_MASTER_KEY / KMS_MASTER_KEY is required in production');
   }
   if (!volatileDevMasterKey) {
     volatileDevMasterKey = crypto.randomBytes(32);
@@ -38,10 +39,30 @@ function resolveMasterKey(overrideHex?: string): Buffer {
 }
 
 function deriveKek(masterKey: Buffer, keyVersion: number, workspaceId: string): Buffer {
-  const info = Buffer.from(`one-vault-kek:v${keyVersion}:${workspaceId}`, 'utf8');
-  const salt = Buffer.from('one-platform-vault-v1', 'utf8');
+  const info = Buffer.from(`marco-polit-vault-kek:v${keyVersion}:${workspaceId}`, 'utf8');
+  const salt = Buffer.from('marco-polit-platform-vault-v1', 'utf8');
   const derived = crypto.hkdfSync('sha256', masterKey, salt, info, 32);
   return Buffer.from(derived);
+}
+
+function getKekForContext(
+  keyVersion: number,
+  workspaceId: string,
+  options?: { masterKeyHex?: string; kms?: KmsProvider }
+): Buffer {
+  if (options?.kms) {
+    return options.kms.deriveKek(keyVersion, workspaceId);
+  }
+  if (options?.masterKeyHex) {
+    const masterKey = resolveMasterKey(options.masterKeyHex);
+    return deriveKek(masterKey, keyVersion, workspaceId);
+  }
+  try {
+    return defaultKms.deriveKek(keyVersion, workspaceId);
+  } catch {
+    const masterKey = resolveMasterKey();
+    return deriveKek(masterKey, keyVersion, workspaceId);
+  }
 }
 
 function buildAad(context: VaultContext): Buffer {
@@ -59,14 +80,13 @@ export function maskSecret(plaintext: string): string {
 export function encryptSecret(
   plaintext: string,
   context: VaultContext,
-  options?: { masterKeyHex?: string; keyVersion?: number }
+  options?: { masterKeyHex?: string; keyVersion?: number; kms?: KmsProvider }
 ): EncryptedEnvelope {
   if (!plaintext || plaintext.trim().length < 4) {
     throw new Error('Credential secret must be at least 4 characters');
   }
-  const keyVersion = options?.keyVersion ?? 1;
-  const masterKey = resolveMasterKey(options?.masterKeyHex);
-  const kek = deriveKek(masterKey, keyVersion, context.workspaceId);
+  const keyVersion = options?.keyVersion ?? options?.kms?.getActiveKeyVersion() ?? 1;
+  const kek = getKekForContext(keyVersion, context.workspaceId, options);
   const dek = crypto.randomBytes(32);
   const aad = buildAad(context);
 
@@ -102,10 +122,9 @@ export function encryptSecret(
 export function decryptSecret(
   envelope: Omit<EncryptedEnvelope, 'maskedHint'>,
   context: VaultContext,
-  options?: { masterKeyHex?: string }
+  options?: { masterKeyHex?: string; kms?: KmsProvider }
 ): string {
-  const masterKey = resolveMasterKey(options?.masterKeyHex);
-  const kek = deriveKek(masterKey, envelope.keyVersion, context.workspaceId);
+  const kek = getKekForContext(envelope.keyVersion, context.workspaceId, options);
   const aad = buildAad(context);
   let dek: Buffer | null = null;
 
@@ -139,6 +158,58 @@ export function decryptSecret(
       dek.fill(0);
     }
     kek.fill(0);
+  }
+}
+
+/**
+ * Re-wraps an existing encrypted envelope under a new KEK key version.
+ * Does not decrypt or expose the underlying secret plaintext.
+ */
+export function rewrapSecretEnvelope(
+  envelope: EncryptedEnvelope,
+  context: VaultContext,
+  targetKeyVersion: number,
+  options?: { kms?: KmsProvider; masterKeyHex?: string }
+): EncryptedEnvelope {
+  const oldKek = getKekForContext(envelope.keyVersion, context.workspaceId, options);
+  const newKek = getKekForContext(targetKeyVersion, context.workspaceId, options);
+  const aad = buildAad(context);
+  let dek: Buffer | null = null;
+
+  try {
+    // 1. Unwrap DEK with old KEK
+    const unwrapDecipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      oldKek,
+      Buffer.from(envelope.dekIv, 'base64')
+    );
+    unwrapDecipher.setAAD(aad);
+    unwrapDecipher.setAuthTag(Buffer.from(envelope.dekAuthTag, 'base64'));
+    dek = Buffer.concat([
+      unwrapDecipher.update(Buffer.from(envelope.wrappedDek, 'base64')),
+      unwrapDecipher.final(),
+    ]);
+
+    // 2. Wrap DEK with new KEK using fresh IV
+    const newDekIv = crypto.randomBytes(12);
+    const wrapCipher = crypto.createCipheriv('aes-256-gcm', newKek, newDekIv);
+    wrapCipher.setAAD(aad);
+    const newWrappedDek = Buffer.concat([wrapCipher.update(dek), wrapCipher.final()]);
+    const newDekAuthTag = wrapCipher.getAuthTag();
+
+    return {
+      ...envelope,
+      wrappedDek: newWrappedDek.toString('base64'),
+      dekIv: newDekIv.toString('base64'),
+      dekAuthTag: newDekAuthTag.toString('base64'),
+      keyVersion: targetKeyVersion,
+    };
+  } finally {
+    if (dek) {
+      dek.fill(0);
+    }
+    oldKek.fill(0);
+    newKek.fill(0);
   }
 }
 

@@ -185,7 +185,7 @@ export function SecurityView({ activeWorkspace, onSessionRevokedCurrent }: Secur
         <div className="flex items-center gap-2">
           <Shield className="h-4 w-4 text-blue-600" aria-hidden="true" />
           <h2 id="rbac-heading" className="text-base font-semibold text-slate-900">
-            ONE Guard Role-Permission Matrix
+            MARCO-POLIT Guard Role-Permission Matrix
           </h2>
         </div>
 
@@ -223,7 +223,7 @@ export function SecurityView({ activeWorkspace, onSessionRevokedCurrent }: Secur
         title="Revoke Authenticated Session"
         description={
           revokeSessionTarget?.isCurrent
-            ? 'Revoking your current session will immediately sign you out of ONE.'
+            ? 'Revoking your current session will immediately sign you out of MARCO-POLIT.'
             : 'Revoking this session immediately invalidates its token across all API endpoints.'
         }
         confirmLabel="Revoke Session"

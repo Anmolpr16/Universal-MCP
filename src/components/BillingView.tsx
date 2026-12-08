@@ -119,6 +119,14 @@ export function BillingView({ activeWorkspace }: BillingViewProps) {
         </p>
       </div>
 
+      {!billing?.liveBillingEnabled && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+          <strong>Pre-GA Sandbox Billing Mode:</strong> Live customer payment processing (Stripe /
+          Razorpay) is currently disabled. Plan switches below test the idempotent checkout ledger,
+          atomic seat enforcement, and HMAC-verified webhook pipeline without charging real money.
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -218,7 +226,13 @@ export function BillingView({ activeWorkspace }: BillingViewProps) {
                   <p className="mt-0.5 text-xs text-slate-500">{plan.audience}</p>
                   <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-slate-900">
                     {formatUsd(plan.monthly_price_cents)}
-                    <span className="text-xs font-normal text-slate-500"> / mo</span>
+                    <span className="text-xs font-normal text-slate-500">
+                      {' '}
+                      {plan.commercialTerms?.currency ?? 'USD'} / mo
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Annual: {plan.commercialTerms?.annualPricing ?? 'Not enabled'}
                   </p>
                   <dl className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
                     <div className="flex justify-between">
@@ -239,7 +253,20 @@ export function BillingView({ activeWorkspace }: BillingViewProps) {
                       <dt>MCP Sessions</dt>
                       <dd className="font-mono tabular-nums text-slate-900">{plan.max_mcp_sessions}</dd>
                     </div>
+                    <div className="flex justify-between">
+                      <dt>Storage Allowance</dt>
+                      <dd className="font-mono tabular-nums text-slate-900">{plan.max_storage_mb} MB</dd>
+                    </div>
                   </dl>
+                  {plan.commercialTerms && (
+                    <div className="mt-3 space-y-1 border-t border-slate-100 pt-2.5 text-[11px] leading-relaxed text-slate-500">
+                      <p><strong className="text-slate-700">AI Keys:</strong> {plan.commercialTerms.aiProvidersPolicy}</p>
+                      <p><strong className="text-slate-700">Support:</strong> {plan.commercialTerms.supportLevel}</p>
+                      <p><strong className="text-slate-700">Taxes:</strong> {plan.commercialTerms.taxesPolicy}</p>
+                      <p><strong className="text-slate-700">Overage:</strong> {plan.commercialTerms.overagePolicy}</p>
+                      <p><strong className="text-slate-700">Cancellation:</strong> {plan.commercialTerms.cancellationPolicy}</p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-5">

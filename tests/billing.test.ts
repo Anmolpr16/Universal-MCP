@@ -33,7 +33,7 @@ async function callApi(
   opts: { method?: string; cookie?: string; headers?: Record<string, string>; body?: unknown } = {}
 ) {
   const headers: Record<string, string> = {
-    'X-Requested-With': 'ONE-Web',
+    'X-Requested-With': 'MARCO-POLIT-Web',
     ...(opts.headers ?? {}),
   };
   if (opts.cookie) headers.Cookie = opts.cookie;
@@ -59,6 +59,7 @@ test('Independent multi-customer purchases, 50 concurrent checkouts, webhook rep
           displayName: 'Buyer One',
           password: 'BillingPass#2026',
           useCase: 'freelancer',
+          confirmAdultAge: true,
         },
       }),
       callApi(baseUrl, '/api/v1/auth/register', {
@@ -68,6 +69,7 @@ test('Independent multi-customer purchases, 50 concurrent checkouts, webhook rep
           displayName: 'Buyer Two',
           password: 'BillingPass#2026',
           useCase: 'creator',
+          confirmAdultAge: true,
         },
       }),
     ]);
@@ -228,6 +230,7 @@ test('Independent multi-customer purchases, 50 concurrent checkouts, webhook rep
           displayName: email.split('@')[0],
           password: 'MemberPass#2026',
           useCase: 'developer',
+          confirmAdultAge: true,
         },
       });
       memberUserIds.push(mReg.json.user.id);
@@ -269,6 +272,7 @@ test('Independent multi-customer purchases, 50 concurrent checkouts, webhook rep
             displayName: `Concurrent ${idx}`,
             password: 'ConcurrentPass#2026',
             useCase: 'individual',
+            confirmAdultAge: true,
           },
         })
       )
@@ -296,6 +300,204 @@ test('Independent multi-customer purchases, 50 concurrent checkouts, webhook rep
       50,
       'All 50 independent customer checkouts should succeed cleanly'
     );
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  }
+});
+
+test('Full billing lifecycle (renewal, downgrade, cancellation, refund, dispute, seat release) and cross-tenant isolation', async () => {
+  const { server, baseUrl, db } = await startTestServer();
+  try {
+    const regA = await callApi(baseUrl, '/api/v1/auth/register', {
+      method: 'POST',
+      body: {
+        email: 'billing-a@one.test',
+        displayName: 'Billing Owner A',
+        password: 'BillingLife#2026',
+        useCase: 'business',
+        confirmAdultAge: true,
+      },
+    });
+    const regB = await callApi(baseUrl, '/api/v1/auth/register', {
+      method: 'POST',
+      body: {
+        email: 'billing-b@one.test',
+        displayName: 'Billing Owner B',
+        password: 'BillingLife#2026',
+        useCase: 'individual',
+        confirmAdultAge: true,
+      },
+    });
+    assert.equal(regA.status, 201);
+    assert.equal(regB.status, 201);
+
+    // Create Org workspace for A
+    const orgRes = await callApi(baseUrl, '/api/v1/workspaces', {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { name: 'Billing Lifecycle Org', workspaceType: 'organization', useCase: 'business' },
+    });
+    const orgId = orgRes.json.workspace.id;
+
+    // Cross-tenant B must be denied billing read, checkout, and seat allocation on A's workspace
+    const crossRead = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing`, { cookie: regB.cookie });
+    assert.equal(crossRead.status, 403);
+    const crossCheckout = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/checkout`, {
+      method: 'POST',
+      cookie: regB.cookie,
+      body: { planCode: 'team', idempotencyKey: 'cross-tenant-chk' },
+    });
+    assert.equal(crossCheckout.status, 403);
+    const crossSeat = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/seats/allocate`, {
+      method: 'POST',
+      cookie: regB.cookie,
+      body: { userId: regB.json.user.id },
+    });
+    assert.equal(crossSeat.status, 403);
+
+    // 1. Checkout creates pending invoice BEFORE payment webhook settlement
+    const chkTeam = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/checkout`, {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { planCode: 'team', seats: 5, idempotencyKey: 'life-team-001' },
+    });
+    assert.equal(chkTeam.status, 201);
+    assert.equal(chkTeam.json.invoice.status, 'pending');
+
+    const billBefore = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing`, { cookie: regA.cookie });
+    assert.equal(billBefore.json.liveBillingEnabled, false);
+    assert.ok(Array.isArray(billBefore.json.plans));
+    assert.ok(billBefore.json.plans.every((p: { commercialTerms?: unknown }) => Boolean(p.commercialTerms)));
+    const subId = billBefore.json.subscription.providerSubscriptionId;
+
+    // Helper for sequential webhook timestamps
+    let offsetMs = 10_000;
+    const sendWebhook = async (
+      eventType: string,
+      extra: Record<string, unknown> = {}
+    ) => {
+      offsetMs += 5_000;
+      const payload = JSON.stringify({
+        provider: 'stripe_test',
+        eventId: `evt_${eventType}_${offsetMs}`,
+        eventType,
+        eventCreatedAt: new Date(Date.now() + offsetMs).toISOString(),
+        workspaceId: orgId,
+        providerSubscriptionId: subId,
+        ...extra,
+      });
+      return callApi(baseUrl, '/api/v1/billing/webhooks', {
+        method: 'POST',
+        headers: { 'x-one-signature': signWebhookPayload(payload) },
+        body: payload,
+      });
+    };
+
+    // 2. Payment succeeds -> active Team plan with 5 seats, invoice paid
+    const paidRes = await sendWebhook('payment.succeeded', {
+      planCode: 'team',
+      purchasedSeats: 5,
+      invoiceId: chkTeam.json.invoice.id,
+    });
+    assert.equal(paidRes.status, 200);
+    assert.equal(paidRes.json.status, 'active');
+
+    let billNow = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing`, { cookie: regA.cookie });
+    assert.equal(billNow.json.subscription.planCode, 'team');
+    assert.equal(billNow.json.invoices[0].status, 'paid');
+    const firstPeriodEnd = billNow.json.subscription.currentPeriodEnd;
+
+    // 3. Payment failure enters grace_period, then renewal (payment.succeeded) restores active & clears graceUntil
+    const failRes = await sendWebhook('payment.failed');
+    assert.equal(failRes.json.status, 'grace_period');
+    const renewRes = await sendWebhook('payment.succeeded');
+    assert.equal(renewRes.json.status, 'active');
+    billNow = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing`, { cookie: regA.cookie });
+    assert.equal(billNow.json.subscription.graceUntil, null);
+    assert.ok(billNow.json.subscription.currentPeriodEnd >= firstPeriodEnd);
+
+    // 4. Seat allocation + seat release frees capacity for another member
+    const inviteAndAccept = async (email: string) => {
+      const m = await callApi(baseUrl, '/api/v1/auth/register', {
+        method: 'POST',
+        body: { email, displayName: email, password: 'MemberPass#2026', useCase: 'developer', confirmAdultAge: true },
+      });
+      const inv = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/invitations`, {
+        method: 'POST',
+        cookie: regA.cookie,
+        body: { email, role: 'member' },
+      });
+      await callApi(baseUrl, '/api/v1/invitations/accept', {
+        method: 'POST',
+        cookie: m.cookie,
+        body: { inviteCode: inv.json.inviteCode },
+      });
+      return m.json.user.id as string;
+    };
+
+    // Downgrade to 2 purchased seats first, then allocate, release, re-allocate
+    const downRes = await sendWebhook('subscription.downgraded', { planCode: 'team', purchasedSeats: 2 });
+    assert.equal(downRes.json.status, 'active');
+
+    const uid1 = await inviteAndAccept('seat-m1@one.test');
+    const uid2 = await inviteAndAccept('seat-m2@one.test');
+
+    const alloc1 = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/seats/allocate`, {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { userId: uid1 },
+    });
+    assert.equal(alloc1.status, 201);
+
+    const alloc2Fail = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/seats/allocate`, {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { userId: uid2 },
+    });
+    assert.equal(alloc2Fail.status, 409);
+
+    const release1 = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/seats/${uid1}`, {
+      method: 'DELETE',
+      cookie: regA.cookie,
+    });
+    assert.equal(release1.status, 200);
+    assert.equal(release1.json.released, true);
+
+    const alloc2Ok = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/seats/allocate`, {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { userId: uid2 },
+    });
+    assert.equal(alloc2Ok.status, 201);
+
+    // 5. Charge dispute marks subscription past_due and invoice disputed
+    const disputeChk = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/checkout`, {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { planCode: 'team', seats: 2, idempotencyKey: 'life-dispute-002' },
+    });
+    const disputeRes = await sendWebhook('charge.disputed', { invoiceId: disputeChk.json.invoice.id });
+    assert.equal(disputeRes.json.status, 'past_due');
+    billNow = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing`, { cookie: regA.cookie });
+    assert.equal(billNow.json.invoices[0].status, 'disputed');
+
+    // 6. Cancellation updates status to canceled
+    const cancelRes = await sendWebhook('subscription.canceled');
+    assert.equal(cancelRes.json.status, 'canceled');
+
+    // 7. Refund reverts plan to free / 1 seat and marks invoice refunded
+    const refundChk = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing/checkout`, {
+      method: 'POST',
+      cookie: regA.cookie,
+      body: { planCode: 'team', seats: 2, idempotencyKey: 'life-refund-003' },
+    });
+    const refundRes = await sendWebhook('charge.refunded', { invoiceId: refundChk.json.invoice.id });
+    assert.equal(refundRes.json.status, 'canceled');
+    billNow = await callApi(baseUrl, `/api/v1/workspaces/${orgId}/billing`, { cookie: regA.cookie });
+    assert.equal(billNow.json.subscription.planCode, 'free');
+    assert.equal(billNow.json.subscription.purchasedSeats, 1);
+    assert.equal(billNow.json.invoices[0].status, 'refunded');
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();

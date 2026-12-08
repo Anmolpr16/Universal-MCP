@@ -8,7 +8,7 @@ interface ModuleSpec {
 
 const MODULES: ModuleSpec[] = [
   {
-    module: 'ONE Core & Workspace',
+    module: 'MARCO-POLIT Core & Workspace',
     area: 'My Workspaces & Account',
     phase: 'Phase 1',
     status: 'Implemented & Tested',
@@ -16,7 +16,7 @@ const MODULES: ModuleSpec[] = [
       'Account registration, scrypt password hashing, HttpOnly cookie sessions, personal and organization workspaces, and team invitations.',
   },
   {
-    module: 'ONE Guard',
+    module: 'MARCO-POLIT Guard',
     area: 'Permissions & Security',
     phase: 'Phase 1',
     status: 'Implemented & Tested',
@@ -24,7 +24,7 @@ const MODULES: ModuleSpec[] = [
       'Server-side tenant resolution, 7-role RBAC policy engine, CSRF header/origin checks, session rotation, and SSRF egress guard.',
   },
   {
-    module: 'ONE Vault',
+    module: 'MARCO-POLIT Vault',
     area: 'Credential Vault',
     phase: 'Phase 1',
     status: 'Implemented & Tested',
@@ -32,7 +32,7 @@ const MODULES: ModuleSpec[] = [
       'AES-256-GCM envelope encryption with per-secret DEKs, HKDF-derived KEKs, personal vs. shared scope isolation, rotation, and shredding.',
   },
   {
-    module: 'ONE Logs',
+    module: 'MARCO-POLIT Logs',
     area: 'Activity & Audit History',
     phase: 'Phase 1',
     status: 'Implemented & Tested',
@@ -40,7 +40,7 @@ const MODULES: ModuleSpec[] = [
       'Append-only tenant-scoped audit trail with correlation IDs and automated secret redaction.',
   },
   {
-    module: 'ONE Models, Router & Intelligence',
+    module: 'MARCO-POLIT Models, Router & Intelligence',
     area: 'AI Models',
     phase: 'Phase 2',
     status: 'Implemented & Tested',
@@ -48,7 +48,7 @@ const MODULES: ModuleSpec[] = [
       'Adapters for Gemini, OpenAI, Anthropic, and custom HTTPS endpoints with retries, per-provider circuit breakers, and Intelligence console.',
   },
   {
-    module: 'ONE Connect, Tools, Studio & Marketplace',
+    module: 'MARCO-POLIT Connect, Tools, Studio & Marketplace',
     area: 'Connected Apps & Tool Catalogue',
     phase: 'Phase 3',
     status: 'Implemented & Tested',
@@ -56,7 +56,7 @@ const MODULES: ModuleSpec[] = [
       'Tier-transparent Marketplace, Workspace Knowledge docs, GitHub/HTTP/OAuth connectors, custom REST Studio, and write-approval queue.',
   },
   {
-    module: 'ONE Gateway, Bridge & Flow',
+    module: 'MARCO-POLIT Gateway, Bridge & Flow',
     area: 'MCP Connections & Workflows',
     phase: 'Phase 4',
     status: 'Implemented & Tested',
@@ -64,7 +64,7 @@ const MODULES: ModuleSpec[] = [
       'Authenticated Streamable HTTP MCP server with tenant isolation, remote MCP Bridge discovery, and idempotent sequential workflows.',
   },
   {
-    module: 'ONE Billing',
+    module: 'MARCO-POLIT Billing',
     area: 'Usage & Billing',
     phase: 'Phase 5',
     status: 'Implemented & Tested',
@@ -72,7 +72,7 @@ const MODULES: ModuleSpec[] = [
       'Independent workspace subscriptions, idempotent checkout, HMAC-verified webhook replay/ordering protection, and atomic seat allocation.',
   },
   {
-    module: 'ONE API, Monitor & Admin',
+    module: 'MARCO-POLIT API, Monitor & Admin',
     area: 'Developer Settings & Org Admin',
     phase: 'Phase 6–7',
     status: 'Implemented & Tested',

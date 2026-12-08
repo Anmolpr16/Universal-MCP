@@ -1,8 +1,8 @@
-# ONE — Phase 0 Architecture, Security & Implementation Report
+# MARCO-POLIT — Phase 0 Architecture, Security & Implementation Report
 
 **Document Status:** Phase 0 Baseline (Repository Audited) + Phase 1 Foundation Target  
 **Audit Date:** 2026-12-07  
-**Target Platform:** ONE — Universal AI Connectivity, Intelligence and Digital Work Platform
+**Target Platform:** MARCO-POLIT — Universal AI Connectivity, Intelligence and Digital Work Platform
 
 ---
 
@@ -21,20 +21,20 @@ An inspection of the repository prior to any edits shows a minimal Vite + React 
 
 ---
 
-## 2. Proposed Final Architecture for ONE
+## 2. Proposed Final Architecture for MARCO-POLIT
 
-ONE separates the **Control Plane** (identity, workspaces, RBAC, vault metadata, entitlements, audit logs) from the **Execution Plane** (model routing, connector workers, MCP Gateway, workflow execution) so a control-plane outage does not corrupt in-flight executions and execution workers never receive broad control-plane privileges.
+MARCO-POLIT separates the **Control Plane** (identity, workspaces, RBAC, vault metadata, entitlements, audit logs) from the **Execution Plane** (model routing, connector workers, MCP Gateway, workflow execution) so a control-plane outage does not corrupt in-flight executions and execution workers never receive broad control-plane privileges.
 
 ```
 +-----------------------------------------------------------------------------+
 |                           EDGE / CLIENT LAYER                               |
-|  ONE Web Console (React SPA)   |   External AI Clients (MCP Streamable HTTP)|
+|  MARCO-POLIT Web Console (React SPA)   |   External AI Clients (MCP Streamable HTTP)|
 +---------------+------------------------------------+------------------------+
                 | HTTPS + Cookie/Bearer + CSRF       | HTTPS + Scoped OAuth/PAT
                 v                                    v
 +-----------------------------------------------------------------------------+
 |                         API & GATEWAY LAYER (Stateless)                     |
-|  Express / Fastify HTTP API (/api/v1/*)     |   ONE Gateway (MCP Endpoint)  |
+|  Express / Fastify HTTP API (/api/v1/*)     |   MARCO-POLIT Gateway (MCP Endpoint)  |
 |  - Session / Token Verification             |   - Token Audience Validation |
 |  - Rate Limiter & Per-Tenant Quotas         |   - Scoped Tool Discovery     |
 +---------------+------------------------------------+------------------------+
@@ -42,12 +42,12 @@ ONE separates the **Control Plane** (identity, workspaces, RBAC, vault metadata,
      +----------+----------+              +----------+----------+
      |    CONTROL PLANE    |              |   EXECUTION PLANE   |
      +---------------------+              +---------------------+
-     | - ONE Core / Auth   |              | - ONE Intelligence  |
-     | - ONE Workspace     |              | - ONE Router        |
-     | - ONE Guard (RBAC)  |   Scoped     | - ONE Tools         |
-     | - ONE Vault (KMS)   |---Task-----> | - ONE Bridge (MCP)  |
-     | - ONE Billing       |   Token      | - ONE Connect       |
-     | - ONE Logs (Audit)  |              | - ONE Flow (Queue)  |
+     | - MARCO-POLIT Core / Auth   |              | - MARCO-POLIT Intelligence  |
+     | - MARCO-POLIT Workspace     |              | - MARCO-POLIT Router        |
+     | - MARCO-POLIT Guard (RBAC)  |   Scoped     | - MARCO-POLIT Tools         |
+     | - MARCO-POLIT Vault (KMS)   |---Task-----> | - MARCO-POLIT Bridge (MCP)  |
+     | - MARCO-POLIT Billing       |   Token      | - MARCO-POLIT Connect       |
+     | - MARCO-POLIT Logs (Audit)  |              | - MARCO-POLIT Flow (Queue)  |
      +----------+----------+              +----------+----------+
                 |                                    |
                 v                                    v
@@ -79,10 +79,10 @@ ONE separates the **Control Plane** (identity, workspaces, RBAC, vault metadata,
        |
        | 1. HTTPS Request (Session Cookie + X-Requested-With OR Bearer Token)
        v
-[Auth Middleware (ONE Core)]
+[Auth Middleware (MARCO-POLIT Core)]
        |-- Invalid / Expired / Revoked --> 401 Unauthorized + Audit Log
        v
-[Workspace & Membership Resolver (ONE Guard)]
+[Workspace & Membership Resolver (MARCO-POLIT Guard)]
        |-- Resolves (user_id, workspace_id, role) from DB membership ONLY
        |-- Rejects spoofed tenant_id / workspace_id not owned by membership
        v
@@ -100,7 +100,7 @@ ONE separates the **Control Plane** (identity, workspaces, RBAC, vault metadata,
        |-- Zeroizes/discards plaintext buffer immediately after call
        |-- Sanitizes external output (untrusted data boundary)
        v
-[Audit & Telemetry (ONE Logs)]
+[Audit & Telemetry (MARCO-POLIT Logs)]
        |-- Records correlation_id, actor_id, workspace_id, action, status (NO SECRETS)
        v
 [JSON / Stream Response to Authorized Caller]
@@ -121,7 +121,7 @@ Workspaces (Personal and Organization) are the strict tenant boundary:
 
 ---
 
-## 5. Credential Vault Design (`ONE Vault`)
+## 5. Credential Vault Design (`MARCO-POLIT Vault`)
 
 - **Envelope Encryption:**
   - For each secret submitted over HTTPS, the server generates a fresh 256-bit Data Encryption Key (`DEK = crypto.randomBytes(32)`).
@@ -170,11 +170,11 @@ Workspaces (Personal and Organization) are the strict tenant boundary:
 ## 9. Phased Implementation Plan
 
 - **Phase 0 (Done):** Repository inspection, architecture blueprint, threat model, PostgreSQL RLS schema design.
-- **Phase 1 (Implementing Now):** Auth (`scrypt`, sessions, rotation, revocation), Personal & Organization workspaces, RBAC membership & invitations, `ONE Vault` AES-256-GCM envelope encryption, `ONE Logs` audit trail, account export/deletion, responsive UI console, and automated unit + two-tenant isolation tests.
+- **Phase 1 (Implementing Now):** Auth (`scrypt`, sessions, rotation, revocation), Personal & Organization workspaces, RBAC membership & invitations, `MARCO-POLIT Vault` AES-256-GCM envelope encryption, `MARCO-POLIT Logs` audit trail, account export/deletion, responsive UI console, and automated unit + two-tenant isolation tests.
 - **Phase 2:** Cloud AI provider adapter interface (`Gemini` via `@google/genai` server-side + OpenAI/Anthropic adapters), model configs, rate limits, circuit breakers.
 - **Phase 3:** Connector framework + first real OAuth/API integrations (GitHub, Google Drive, Google Calendar) with explicit write-action approval gates.
-- **Phase 4:** `ONE Gateway` (authenticated remote MCP over Streamable HTTP) + scoped tool discovery/execution.
-- **Phase 5:** `ONE Billing` (independent subscriptions, team seats, payment checkout & webhook idempotency).
+- **Phase 4:** `MARCO-POLIT Gateway` (authenticated remote MCP over Streamable HTTP) + scoped tool discovery/execution.
+- **Phase 5:** `MARCO-POLIT Billing` (independent subscriptions, team seats, payment checkout & webhook idempotency).
 - **Phase 6 & 7:** Observability dashboards, backup/restore drills, CI secret scanning, and staged k6 load testing.
 
 ---
@@ -184,6 +184,6 @@ Workspaces (Personal and Organization) are the strict tenant boundary:
 Deliver a runnable, end-to-end verified Phase 1 core on `http://localhost:3000` containing:
 1. Real user registration, login, session rotation, and revocation.
 2. Personal workspace auto-provisioning + Organization workspace creation, switching, invitations, and role updates.
-3. `ONE Vault` envelope-encrypted secret storage (personal vs. shared scope), masked display, rotation, and revocation.
-4. `ONE Logs` tenant-scoped audit log + account export/deletion.
+3. `MARCO-POLIT Vault` envelope-encrypted secret storage (personal vs. shared scope), masked display, rotation, and revocation.
+4. `MARCO-POLIT Logs` tenant-scoped audit log + account export/deletion.
 5. Automated `node:test` suites covering Vault crypto, RBAC enforcement, and Two-Tenant (Tenant A vs. Tenant B) isolation, plus Playwright browser verification.

@@ -18,7 +18,9 @@ import {
   withTransaction,
 } from './db';
 import { EgressBlockedError } from './egress-guard';
+import { FeatureDisabledError, isFeatureEnabled } from './feature-flags';
 import { McpGatewayManager } from './mcp-gateway';
+import { getAllProviderHealth } from './models';
 import {
   canAssignRole,
   canManageMember,
@@ -32,8 +34,11 @@ import {
   type WorkspaceUseCase,
 } from './rbac';
 import { registerPlatformRoutes } from './routes-platform';
+import { registerEmergencyRoutes } from './routes-emergency';
 import { recordHttpMetric } from './telemetry';
 import { encryptSecret } from './vault';
+import { isTrafficRestricted, EmergencyActionError } from './emergency';
+
 
 const SESSION_COOKIE_NAME = 'one_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -177,6 +182,13 @@ export function createApp(db: DatabaseSync) {
     res.setHeader('X-Correlation-Id', cid);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (
+      process.env.NODE_ENV === 'production' &&
+      (req.secure || req.headers['x-forwarded-proto'] === 'https')
+    ) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     if (req.path.startsWith('/api/')) {
       res.on('finish', () => {
         recordHttpMetric(res.statusCode, Date.now() - startedAt);
@@ -185,8 +197,29 @@ export function createApp(db: DatabaseSync) {
     next();
   });
 
-  // Rate limiting on API routes
+  // Rate limiting on API routes & traffic restrictions
   app.use('/api/', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    const traffic = isTrafficRestricted(db, req.ip);
+    if (traffic.restricted) {
+      res.status(403).json({
+        error: `Access restricted by security policy: ${traffic.reason}`,
+        code: 'TRAFFIC_RESTRICTED',
+      });
+      return;
+    }
+
+    if (
+      ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase()) &&
+      !req.path.startsWith('/v1/operator/') &&
+      isFeatureEnabled(db, 'feature.maintenance_mode.enabled')
+    ) {
+      res.status(503).json({
+        error: 'Platform is currently in emergency maintenance mode. Write operations are paused.',
+        code: 'MAINTENANCE_MODE_ACTIVE',
+      });
+      return;
+    }
+
     const ip = req.ip || 'unknown';
     const isAuthEndpoint = req.path.startsWith('/v1/auth/');
     const allowed = isAuthEndpoint ? authRateLimit(ip) : apiRateLimit(ip);
@@ -206,7 +239,7 @@ export function createApp(db: DatabaseSync) {
     const keyRow = db
       .prepare(
         `SELECT ak.id, ak.workspace_id, ak.user_id, ak.name, ak.scopes_json, ak.status, ak.expires_at,
-                u.email, u.display_name
+                u.email, u.display_name, u.status AS user_status
          FROM api_keys ak
          JOIN users u ON u.id = ak.user_id
          WHERE ak.token_hash = ?`
@@ -222,10 +255,11 @@ export function createApp(db: DatabaseSync) {
           expires_at: string | null;
           email: string;
           display_name: string;
+          user_status: string;
         }
       | undefined;
 
-    if (!keyRow || keyRow.status !== 'active') return null;
+    if (!keyRow || keyRow.status !== 'active' || keyRow.user_status !== 'active') return null;
     if (keyRow.expires_at && keyRow.expires_at <= nowIso) return null;
 
     const member = db
@@ -277,7 +311,7 @@ export function createApp(db: DatabaseSync) {
       const expectedHost =
         (req.headers['x-forwarded-host'] as string | undefined) ?? req.headers.host;
 
-      if (requestedWith !== 'ONE-Web') {
+      if (requestedWith !== 'MARCO-POLIT-Web') {
         res.status(403).json({ error: 'Missing required CSRF header', code: 'CSRF_REJECTED' });
         return;
       }
@@ -321,7 +355,7 @@ export function createApp(db: DatabaseSync) {
     const sessionRow = db
       .prepare(
         `SELECT s.id AS session_id, s.user_id, s.active_workspace_id, s.expires_at, s.revoked_at,
-                u.email, u.display_name
+                u.email, u.display_name, u.status AS user_status
          FROM user_sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?`
@@ -335,11 +369,20 @@ export function createApp(db: DatabaseSync) {
           revoked_at: string | null;
           email: string;
           display_name: string;
+          user_status: string;
         }
       | undefined;
 
     if (!sessionRow || sessionRow.revoked_at || sessionRow.expires_at <= nowIso) {
       res.status(401).json({ error: 'Session is invalid or expired', code: 'SESSION_INVALID' });
+      return;
+    }
+
+    if (sessionRow.user_status === 'suspended') {
+      res.status(403).json({
+        error: 'Account has been suspended by incident response administrators.',
+        code: 'ACCOUNT_SUSPENDED',
+      });
       return;
     }
 
@@ -432,8 +475,110 @@ export function createApp(db: DatabaseSync) {
   app.get('/api/v1/health', (_req, res) => {
     res.json({
       status: 'ok',
-      phase: 'production-control-plane',
+      phase: 'alpha-control-plane',
       timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Truthful public service status endpoint (probes live subsystems without secrets)
+  app.get('/api/v1/status', (_req, res) => {
+    let dbHealthy = false;
+    try {
+      const row = db.prepare('SELECT 1 AS ok').get() as { ok: number } | undefined;
+      dbHealthy = row?.ok === 1;
+    } catch {
+      dbHealthy = false;
+    }
+
+    const providerHealth = getAllProviderHealth();
+    const openCircuits = providerHealth.filter((p) => p.circuit === 'open').map((p) => p.provider);
+    const mcpEnabled = isFeatureEnabled(db, 'feature.mcp_gateway.enabled');
+    const workflowsEnabled = isFeatureEnabled(db, 'feature.workflows.enabled');
+    const liveBillingEnabled = isFeatureEnabled(db, 'feature.live_billing.enabled');
+    const hasVaultKey = Boolean(process.env.ONE_VAULT_MASTER_KEY?.trim());
+    const vaultKeyStatus = hasVaultKey
+      ? 'operational'
+      : process.env.NODE_ENV === 'production'
+      ? 'outage'
+      : 'ephemeral_dev_key';
+
+    const components = [
+      {
+        id: 'web_app',
+        name: 'Main Web Application',
+        status: 'operational',
+        detail: 'SPA and Express server responding on active process.',
+      },
+      {
+        id: 'authentication',
+        name: 'Authentication & Sessions',
+        status: dbHealthy ? 'operational' : 'outage',
+        detail: dbHealthy
+          ? 'Session signing active (email verification & MFA pending before GA).'
+          : 'Database probe failed.',
+      },
+      {
+        id: 'api',
+        name: 'Control Plane API',
+        status: dbHealthy ? 'operational' : 'outage',
+        detail: 'REST API active on single-node runtime.',
+      },
+      {
+        id: 'mcp_gateway',
+        name: 'MCP Gateway',
+        status: !mcpEnabled ? 'disabled' : dbHealthy ? 'operational' : 'outage',
+        detail: mcpEnabled
+          ? 'Streamable HTTP MCP server active (single-node in-memory transport map).'
+          : 'Disabled by platform feature flag.',
+      },
+      {
+        id: 'integrations',
+        name: 'Connected Integrations & AI Models',
+        status: openCircuits.length > 0 ? 'degraded' : 'operational',
+        detail:
+          openCircuits.length > 0
+            ? `Circuit breaker open for: ${openCircuits.join(', ')}.`
+            : 'All configured AI provider circuit breakers closed.',
+      },
+      {
+        id: 'background_workers',
+        name: 'Background Processing',
+        status: workflowsEnabled ? 'degraded' : 'disabled',
+        detail: workflowsEnabled
+          ? 'Running synchronously in-process only; external Redis/queue workers not yet deployed.'
+          : 'Workflows paused by platform kill switch.',
+      },
+      {
+        id: 'billing',
+        name: 'Billing & Payments',
+        status: liveBillingEnabled ? 'operational' : 'sandbox_only',
+        detail: liveBillingEnabled
+          ? 'Live commercial payment processor active.'
+          : 'Sandbox ledger & HMAC webhook simulator only; live customer payments disabled pre-GA.',
+      },
+      {
+        id: 'storage',
+        name: 'File Storage & Database',
+        status: !dbHealthy ? 'outage' : vaultKeyStatus === 'outage' ? 'outage' : 'degraded',
+        detail: dbHealthy
+          ? `Local SQLite WAL storage active (${hasVaultKey ? 'configured Vault KEK' : 'ephemeral dev Vault key'}); managed PostgreSQL + S3/GCS required for GA.`
+          : 'SQLite storage probe failed.',
+      },
+    ];
+
+    const hasOutage = components.some((c) => c.status === 'outage');
+    const overallStatus = hasOutage
+      ? 'major_outage'
+      : openCircuits.length > 0
+      ? 'partial_degradation'
+      : 'alpha_operational';
+
+    res.json({
+      overallStatus,
+      releaseStage: 'Stage 1 (Internal Alpha — Pre-GA)',
+      checkedAt: new Date().toISOString(),
+      components,
+      incidents: [],
     });
   });
 
@@ -457,6 +602,15 @@ export function createApp(db: DatabaseSync) {
     const useCase: WorkspaceUseCase = VALID_USE_CASES.includes(req.body?.useCase)
       ? req.body.useCase
       : 'individual';
+    const confirmAdultAge = req.body?.confirmAdultAge === true;
+
+    if (!confirmAdultAge) {
+      res.status(400).json({
+        error: 'Account registration requires confirming you are at least 18 years old.',
+        code: 'AGE_CONFIRMATION_REQUIRED',
+      });
+      return;
+    }
 
     if (!email) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -489,9 +643,9 @@ export function createApp(db: DatabaseSync) {
 
     withTransaction(db, () => {
       db.prepare(
-        `INSERT INTO users (id, email, display_name, password_hash, password_salt, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      ).run(userId, email, displayName, passwordHash, passwordSalt, now, now);
+        `INSERT INTO users (id, email, display_name, password_hash, password_salt, age_confirmed_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(userId, email, displayName, passwordHash, passwordSalt, now, now, now);
 
       const personalName = `${displayName.split(' ')[0]}'s Personal Workspace`;
       db.prepare(
@@ -560,7 +714,7 @@ export function createApp(db: DatabaseSync) {
 
     const user = db
       .prepare(
-        `SELECT id, email, display_name, password_hash, password_salt, failed_login_attempts, locked_until
+        `SELECT id, email, display_name, password_hash, password_salt, failed_login_attempts, locked_until, status
          FROM users WHERE email = ?`
       )
       .get(email) as
@@ -572,11 +726,20 @@ export function createApp(db: DatabaseSync) {
           password_salt: string;
           failed_login_attempts: number;
           locked_until: string | null;
+          status: string;
         }
       | undefined;
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
+
+    if (user?.status === 'suspended') {
+      res.status(403).json({
+        error: 'Account has been suspended by incident response administrators.',
+        code: 'ACCOUNT_SUSPENDED',
+      });
+      return;
+    }
 
     if (user?.locked_until && user.locked_until > nowIso) {
       res.status(429).json({
@@ -1310,7 +1473,7 @@ export function createApp(db: DatabaseSync) {
     }
   );
 
-  // ONE Vault: List credential metadata (NEVER returns plaintext or encrypted blobs)
+  // MARCO-POLIT Vault: List credential metadata (NEVER returns plaintext or encrypted blobs)
   app.get(
     '/api/v1/workspaces/:workspaceId/vault',
     requireAuth,
@@ -1341,7 +1504,7 @@ export function createApp(db: DatabaseSync) {
     }
   );
 
-  // ONE Vault: Add envelope-encrypted credential
+  // MARCO-POLIT Vault: Add envelope-encrypted credential
   app.post(
     '/api/v1/workspaces/:workspaceId/vault',
     requireAuth,
@@ -1468,7 +1631,7 @@ export function createApp(db: DatabaseSync) {
     }
   );
 
-  // ONE Vault: Rotate credential secret & increment key version
+  // MARCO-POLIT Vault: Rotate credential secret & increment key version
   app.post(
     '/api/v1/workspaces/:workspaceId/vault/:credentialId/rotate',
     requireAuth,
@@ -1565,7 +1728,7 @@ export function createApp(db: DatabaseSync) {
     }
   );
 
-  // ONE Vault: Revoke & shred ciphertext
+  // MARCO-POLIT Vault: Revoke & shred ciphertext
   app.delete(
     '/api/v1/workspaces/:workspaceId/vault/:credentialId',
     requireAuth,
@@ -1627,7 +1790,7 @@ export function createApp(db: DatabaseSync) {
     }
   );
 
-  // ONE Logs: Tenant-scoped audit history
+  // MARCO-POLIT Logs: Tenant-scoped audit history
   app.get(
     '/api/v1/workspaces/:workspaceId/audit',
     requireAuth,
@@ -1696,15 +1859,76 @@ export function createApp(db: DatabaseSync) {
     }
   );
 
-  // Account data export (non-secret metadata only)
+  // Account profile correction (display name)
+  app.patch('/api/v1/account', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const authUser = req.authUser!;
+    const displayName =
+      typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
+    if (displayName.length < 2 || displayName.length > 80) {
+      res.status(400).json({ error: 'Display name must be between 2 and 80 characters.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    withTransaction(db, () => {
+      db.prepare(`UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?`).run(
+        displayName,
+        now,
+        authUser.id
+      );
+
+      recordAuditEvent(db, {
+        workspaceId: authUser.activeWorkspaceId,
+        actorUserId: authUser.id,
+        correlationId: req.correlationId ?? crypto.randomUUID(),
+        action: 'account.profile_updated',
+        resourceType: 'user',
+        resourceId: authUser.id,
+        outcome: 'success',
+        metadata: { updatedFields: ['displayName'] },
+      });
+    });
+
+    res.json({
+      user: {
+        id: authUser.id,
+        email: authUser.email,
+        displayName,
+      },
+    });
+  });
+
+  // Account data export (non-secret metadata + personal documents & actor audit history)
   app.get('/api/v1/account/export', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     const authUser = req.authUser!;
     const workspaces = getUserWorkspaces(authUser.id);
+    const personalWsIds = workspaces
+      .filter((w) => w.workspaceType === 'personal')
+      .map((w) => w.id);
+
     const credentials = db
       .prepare(
         `SELECT id, workspace_id AS workspaceId, scope, provider, label, credential_type AS credentialType,
                 masked_hint AS maskedHint, key_version AS keyVersion, status, created_at AS createdAt
          FROM vault_credentials WHERE owner_user_id = ?`
+      )
+      .all(authUser.id);
+
+    const personalDocuments =
+      personalWsIds.length > 0
+        ? db
+            .prepare(
+              `SELECT id, workspace_id AS workspaceId, title, content, created_at AS createdAt, updated_at AS updatedAt
+               FROM workspace_docs WHERE workspace_id IN (${personalWsIds.map(() => '?').join(', ')})`
+            )
+            .all(...personalWsIds)
+        : [];
+
+    const recentAuditEvents = db
+      .prepare(
+        `SELECT id, workspace_id AS workspaceId, action, resource_type AS resourceType,
+                resource_id AS resourceId, outcome, created_at AS createdAt
+         FROM audit_logs WHERE actor_user_id = ? ORDER BY created_at DESC LIMIT 200`
       )
       .all(authUser.id);
 
@@ -1717,10 +1941,12 @@ export function createApp(db: DatabaseSync) {
       },
       workspaces,
       ownedCredentialMetadata: credentials,
+      personalDocuments,
+      recentAuditEvents,
     });
   });
 
-  // Account deletion (with password confirmation)
+  // Account deletion (with password confirmation & immediate MCP session teardown)
   app.delete('/api/v1/account', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     const authUser = req.authUser!;
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -1753,6 +1979,8 @@ export function createApp(db: DatabaseSync) {
       });
       return;
     }
+
+    mcpGateway.revokeUserSessions(authUser.id);
 
     withTransaction(db, () => {
       db.prepare(`DELETE FROM users WHERE id = ?`).run(authUser.id);
@@ -1792,9 +2020,9 @@ export function createApp(db: DatabaseSync) {
 
         withTransaction(db, () => {
           db.prepare(
-            `INSERT INTO users (id, email, display_name, password_hash, password_salt, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`
-          ).run(userId, opts.email, opts.displayName, hash, salt, now, now);
+            `INSERT INTO users (id, email, display_name, password_hash, password_salt, age_confirmed_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          ).run(userId, opts.email, opts.displayName, hash, salt, now, now, now);
 
           db.prepare(
             `INSERT INTO workspaces (id, name, slug, workspace_type, use_case, owner_user_id, created_at, updated_at)
@@ -1972,6 +2200,12 @@ export function createApp(db: DatabaseSync) {
     },
   });
 
+  registerEmergencyRoutes(app, db, {
+    requireAuth,
+    enforceWorkspaceTenant,
+    mcpGateway,
+  });
+
   // Centralized error handler (never leaks stack traces or secrets)
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof TenantAccessError) {
@@ -1984,6 +2218,14 @@ export function createApp(db: DatabaseSync) {
     }
     if (err instanceof EgressBlockedError) {
       res.status(400).json({ error: err.message, code: err.code });
+      return;
+    }
+    if (err instanceof FeatureDisabledError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
+      return;
+    }
+    if (err instanceof EmergencyActionError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
       return;
     }
     console.error('Unhandled API error:', err instanceof Error ? err.message : 'Unknown error');

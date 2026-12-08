@@ -30,11 +30,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`ONE server listening on http://0.0.0.0:${PORT}`);
+    console.log(`MARCO-POLIT server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start ONE server:', err);
+  console.error('Failed to start MARCO-POLIT server:', err);
   process.exit(1);
 });

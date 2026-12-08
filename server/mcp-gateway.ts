@@ -108,7 +108,7 @@ export class McpGatewayManager {
                   status: 'pending_approval',
                   approvalId: result.approvalId,
                   message:
-                    'Consequential operation requires explicit human approval in the ONE console before execution.',
+                    'Consequential operation requires explicit human approval in the MARCO-POLIT console before execution.',
                 }),
               },
             ],
@@ -253,6 +253,15 @@ export class McpGatewayManager {
   revokeWorkspaceTokenSessions(tokenId: string): void {
     for (const [sid, entry] of this.sessions.entries()) {
       if (entry.tokenId === tokenId) {
+        entry.transport.close().catch(() => {});
+        this.sessions.delete(sid);
+      }
+    }
+  }
+
+  revokeUserSessions(userId: string): void {
+    for (const [sid, entry] of this.sessions.entries()) {
+      if (entry.userId === userId) {
         entry.transport.close().catch(() => {});
         this.sessions.delete(sid);
       }

@@ -1,4 +1,4 @@
-# ONE Platform Threat Model & Incident Runbook
+# MARCO-POLIT Platform Threat Model & Incident Runbook
 
 ## 1. Threat Model & Implemented Controls
 
@@ -18,13 +18,13 @@
 ### A. Suspected Compromised Personal Access Token (`one_pat_*`) or User Session
 1. Revoke the compromised PAT via `DELETE /api/v1/workspaces/:workspaceId/api-keys/:keyId` (immediately revokes active MCP Gateway sessions via `revokeWorkspaceTokenSessions`).
 2. Rotate or revoke active user sessions in `Permissions & Security`.
-3. Inspect `Activity & Audit History` (`ONE Logs`) filtered by correlation IDs and `api_key.created` / `tool.executed` events.
+3. Inspect `Activity & Audit History` (`MARCO-POLIT Logs`) filtered by correlation IDs and `api_key.created` / `tool.executed` events.
 
 ### B. Suspected Vault Secret Exposure
-1. Immediately rotate the secret inside `ONE Vault` (`POST /vault/:credentialId/rotate`, increments `key_version`) or revoke it (`DELETE /vault/:credentialId`, overwrites ciphertext fields with `REVOKED`).
+1. Immediately rotate the secret inside `MARCO-POLIT Vault` (`POST /vault/:credentialId/rotate`, increments `key_version`) or revoke it (`DELETE /vault/:credentialId`, overwrites ciphertext fields with `REVOKED`).
 2. Rotate the upstream provider key (Gemini / GitHub / OpenAI / Anthropic).
 3. If the platform `ONE_MASTER_KEY` is suspected compromised, provision a new master key version and re-wrap all active `vault_credentials` DEKs.
 
 ### C. Upstream AI Provider Outage or Latency Degradation
-1. Check `ONE Monitor` (`Developer & Monitor`) for per-provider circuit breaker states (`open` vs `closed`).
-2. ONE Router automatically trips a 30-second circuit breaker after 3 consecutive upstream errors; reroute default workspace profile to a healthy provider if needed.
+1. Check `MARCO-POLIT Monitor` (`Developer & Monitor`) for per-provider circuit breaker states (`open` vs `closed`).
+2. MARCO-POLIT Router automatically trips a 30-second circuit breaker after 3 consecutive upstream errors; reroute default workspace profile to a healthy provider if needed.

@@ -79,7 +79,7 @@ export function WorkflowsView({ activeWorkspace }: WorkflowsViewProps) {
       steps.push({
         id: 'step-2',
         type: 'model',
-        label: 'Summarize via ONE Router',
+        label: 'Summarize via MARCO-POLIT Router',
         prompt: aiPrompt,
       });
     }
@@ -92,7 +92,7 @@ export function WorkflowsView({ activeWorkspace }: WorkflowsViewProps) {
       });
       setName('');
       setDescription('');
-      setFeedback('Workflow saved in ONE Flow.');
+      setFeedback('Workflow saved in MARCO-POLIT Flow.');
       await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to create workflow.');
@@ -133,7 +133,7 @@ export function WorkflowsView({ activeWorkspace }: WorkflowsViewProps) {
   return (
     <div className="space-y-8">
       <div className="border-b border-slate-200 pb-5">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Workflows (ONE Flow)</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Workflows (MARCO-POLIT Flow)</h1>
         <p className="mt-1 text-sm text-slate-600">
           Orchestrate sequential tool and model steps with idempotency keys and automatic approval
           pauses on consequential operations.
